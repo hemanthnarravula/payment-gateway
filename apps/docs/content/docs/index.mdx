@@ -1,0 +1,31 @@
+---
+title: Acme Payment Gateway
+description: Developer documentation for the Acme payment gateway — hosted checkout, Node SDK and REST API.
+---
+
+Acme is a payment gateway for the monorepo in this repository:
+
+- **`apps/web`** (:3000) — merchant dashboard (transactions, organizations, API keys)
+- **`apps/api`** (:3001) — Hono + Drizzle REST API (PostgreSQL)
+- **`apps/auth`** (:3002) — login/signup UI (password, magic link, passkey, SSO)
+- **`apps/checkout`** (:3003) — hosted checkout pages at `/pay/<checkout-id>`
+- **`packages/sdk`** — Node SDK (`@workspace/sdk`)
+- **`apps/docs`** (:3004) — this documentation site
+
+## The payment flow
+
+1. Your server creates a **checkout session** with an API key — one call, Stripe-style:
+   `POST /api/checkout/sessions` (or `pg.checkout.sessions.create({ amount, customerEmail, … })`).
+2. You redirect the customer to `session.url` — `https://…/pay/<session-id>`.
+   The **session id** (not the transaction id) is the secret in the link.
+3. The customer pays on the hosted page (card via Cybersource Flex Microform, Apple Pay / Google Pay wallets, or a saved card).
+   `POST /api/checkout/<session-id>/pay` charges it: `succeeded` with a `ch_…` reference, or `failed`.
+4. You can poll the public status: `GET /api/checkout/<session-id>`.
+
+## Start here
+
+- [Quickstart](/docs/quickstart) — first checkout session in 5 minutes
+- [Authentication](/docs/authentication) — session cookies vs `pg_live_…` API keys, orgs & roles
+- [Hosted checkout](/docs/hosted-checkout) — the `/pay/<id>` page and its lifecycle
+- [API reference](/docs/api-reference/transactions) — transactions, checkout sessions, public checkout
+- [Testing](/docs/testing) — test cards and error codes

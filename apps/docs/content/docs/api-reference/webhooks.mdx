@@ -1,0 +1,41 @@
+---
+title: Webhooks API
+description: REST endpoints for webhook endpoint management and the delivery log.
+---
+
+Base: `/api/webhooks` (session or Bearer `pg_live_…`; session users need org membership, writes need owner/admin; API keys manage their own org only).
+
+## List endpoints — `GET /api/webhooks?orgId=<uuid>`
+
+→ `200 { "data": [{ id, orgId, url, events, active, createdAt, updatedAt }] }` — the signing secret is never returned. Cross-org → `403`.
+
+## Create — `POST /api/webhooks`
+
+```json
+{ "orgId": "uuid", "url": "https://yourapp.com/hook", "events": ["payment.succeeded", "*"], "active": true }
+```
+
+→ `201 { "data": { …, "secret": "whsec_…" } }` — **secret shown once**, stored encrypted. `400` invalid url/events · `403` not owner/admin.
+
+## Delete — `DELETE /api/webhooks/:id` → `200 { "data": { "ok": true } }`
+
+## Deliveries — `GET /api/webhooks/deliveries?orgId=<uuid>`
+
+→ `200 { "data": [{ id, endpointId, eventId, eventType, status: "pending|success|failed", attempts, responseStatus, lastError, createdAt }] }` (newest 50)
+
+Delivery: `POST <url>` with headers `x-pg-event`, `x-pg-delivery`, `x-pg-signature: t=…,v1=…`
+(HMAC-SHA256 of `t.body` with the secret), body = the event JSON. Up to 3 attempts with backoff; non-2xx or network error → retried, then marked `failed`.
+
+## Send test event — `POST /api/webhooks/:id/test`
+
+Fires a synthetic `webhook.test` event to that endpoint only (owner/admin or the org's API key;
+`404` unknown, `403` foreign org). The attempt appears in the deliveries log.
+→ `200 { "data": { "ok": true } }`
+
+Add `"webhook.test"` to an endpoint's `events` (or use `"*"`) to receive test events.
+
+## Redeliver — `POST /api/webhooks/deliveries/:id/redeliver`
+
+Re-sends a stored delivery's signed payload to its endpoint (records a fresh delivery row).
+→ `200 { "data": { "ok": true } }`, `404` unknown, `403` foreign org. The dashboard shows a
+**Redeliver** button on failed rows.

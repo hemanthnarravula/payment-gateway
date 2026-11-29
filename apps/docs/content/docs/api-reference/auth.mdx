@@ -1,0 +1,32 @@
+---
+title: Auth & organizations
+description: Auth endpoints (public), plus session-only organization and API-key management.
+---
+
+## Public — `/api/auth/*`
+
+| Endpoint | Description |
+| -------- | ----------- |
+| `POST /api/auth/signup` | create user (+ personal org, `owner`) |
+| `POST /api/auth/login` | email + password → sets `session` cookie |
+| `POST /api/auth/logout` | clears the session |
+| `GET /api/auth/me` | current user + orgs |
+| `GET /api/auth/sessions` | active sessions for the current user (`current` flags this device; `tokenHash` never returned) |
+| `DELETE /api/auth/sessions/:id` | revoke a session (own only; revoking the current one clears the cookie) |
+| `POST /api/auth/password/change` `{ currentPassword, newPassword }` | change password (`401` if current is wrong) |
+| `POST /api/auth/magic-link` / `GET /api/auth/magic-link/verify?token=` | passwordless login (token logged to API console in dev) |
+| `POST /api/auth/passkey/register/options` + `/verify`, `POST /api/auth/passkey/login/options` + `/verify` | WebAuthn passkeys |
+| `GET /api/auth/sso/authorize?client_id=&redirect_uri=&state=` → `POST /api/auth/sso/resolve` | SSO between apps (client `web`) |
+| `GET /api/auth/oauth/:provider` + `/callback` | generic OIDC (e.g. Entra via `OAUTH_ENTRA_*`; 501 until configured) |
+
+## Session-only — `/api/organizations/*`, `/api/keys/*`
+
+- `GET/POST /api/organizations`, `GET /api/organizations/:id` (members + roles), member role updates
+- `GET /api/keys?orgId=`, `POST /api/keys` `{ orgId, name, scopes? }` → raw `pg_live_…` key shown **once**, `DELETE /api/keys/:id`
+
+Roles: `owner | admin | member`. Key management requires `owner`/`admin`.
+
+## Session cookie
+
+Name `session`, httpOnly, 7-day TTL, SHA-256-hashed token at rest. On `localhost` the cookie is
+shared across ports (:3000/:3001/:3002/:3003), so one login works everywhere in dev.

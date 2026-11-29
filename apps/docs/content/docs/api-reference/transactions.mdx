@@ -1,0 +1,116 @@
+---
+title: Transactions
+description: CRUD for transactions — session or Bearer auth, org-scoped.
+---
+
+## Create — `POST /api/transactions`
+
+```json
+{
+  "amount": 42.5,
+  "currency": "USD",
+  "customerEmail": "buyer@example.com",
+  "paymentMethod": "card",
+  "description": "Order #1042",
+  "metadata": { "orderId": "1042" },
+  "orgId": "uuid-of-org"
+}
+```
+
+`paymentMethod`: `card | apple_pay | google_pay | paypal | bank_transfer | crypto`. `status` defaults to `pending`.
+`orgId` (optional): which org to create in — session users may pick any org they belong to
+(`403` otherwise); API keys always use their own org. → `201 { "data": Transaction }`
+
+## List — `GET /api/transactions?status=&currency=&limit=&offset=&q=`
+
+Paginated: `limit` (1–100, default 20), `offset` (default 0). `q` searches customer email and
+description (substring, case-insensitive).
+
+→ `200 { "data": Transaction[], "count": <total matching>, "limit", "offset" }` (newest first, org-scoped)
+
+Note: the dashboard Transactions page is search/list only — checkout payment links are **not**
+created there; use the SDK (`pg.checkout.sessions.create`) or `POST /api/checkout/sessions`.
+
+## Get — `GET /api/transactions/:id`
+
+→ `200 { "data": Transaction }` · `404` if missing or outside your orgs
+
+## Update — `PATCH /api/transactions/:id`
+
+Any subset of the create fields → `200 { "data": Transaction }`
+
+## Delete — `DELETE /api/transactions/:id`
+
+→ `200 { "data": { "id": "…" } }` (cascades its checkout sessions)
+
+## Refund — `POST /api/transactions/:id/refund` (approval required)
+
+Body is optional: `{ "amount": 4.00 }` for a **partial refund** (≤ remaining refundable amount),
+empty body = full refund of the remainder. `409` at request time if not `succeeded` or amount too
+high, `404` cross-org.
+
+**Two-person rule:** this only creates a *pending* approval and returns
+`202 { "data": { approval, transaction } }` — the transaction is unchanged. An owner/admin
+approves it via `POST /api/approvals/:id/approve` (see [Auxiliary resources](/docs/api-reference/auxiliary)),
+which executes the refund: `POST /pts/v2/payments/{id}/refunds` on Cybersource when the charge has
+a real PSP reference, locally with a `re_…` reference for test-mode `ch_…` charges.
+Tracks `metadata.refundedAmount` + `metadata.refunds[]`; status flips to `refunded` only when fully
+refunded (partial refunds keep `succeeded`). Fires the `payment.refunded` [webhook](/docs/webhooks).
+
+## Capture — `POST /api/transactions/:id/capture`
+
+For **manual-capture** sessions (created with `capture: "manual"`): the pay endpoint only
+*authorizes* (status `requires_capture`, fires `payment.authorized`). Capturing later moves the
+transaction to `succeeded` — via `POST /pts/v2/payments/{id}/captures` when the charge has a real
+PSP reference, locally otherwise. Fires `payment.succeeded`.
+→ `200 { "data": Transaction }` · `409` if not `requires_capture` · `404` cross-org
+
+## Void — `POST /api/transactions/:id/void`
+
+Voids an **authorized** (`requires_capture`) or `pending` transaction → `canceled`
+(PSP reversal `POST /pts/v2/payments/{id}/reversals` for real references).
+→ `200 { "data": Transaction }` · `409` for any other status · `404` cross-org
+
+## Idempotency
+
+Mutating endpoints (`POST /api/transactions`, `POST /api/checkout/sessions`,
+`POST /api/transactions/:id/checkout`, `POST /api/checkout/:id/pay`) accept an
+`Idempotency-Key: <key>` header. The first response is stored for 24 h per (org, key) and replayed
+with `Idempotent-Replayed: true` on duplicates — safe retries, no double charges.
+
+The list endpoint also accepts `format=csv` → `text/csv` download
+(`content-disposition: attachment; filename="transactions-<date>.csv"`), with the same
+`status`/`currency`/`q` filters applied. Columns: id, created_at, status, amount, currency,
+payment_method, customer_email, description, provider_reference.
+
+## Stats — `GET /api/transactions/stats?days=30`
+
+Dashboard aggregates, scoped to the caller's org(s): counts + volume per status/currency and a
+daily series (`days` = 1–365, default 30; counts per status, succeeded volume per currency).
+
+→ `200 { "data": { "byStatus": { "succeeded": { "count": 3, "volume": { "USD": 100 } } }, "series": [{ "date": "2026-11-29", "counts": { "succeeded": 2 }, "volume": { "USD": 50 } }] } }`
+
+## Customers — `GET /api/customers`
+
+Customers derived from transactions, grouped by `customerEmail` (org-scoped, latest first).
+
+→ `200 { "data": [{ "email": "buyer@example.com", "count": 5, "succeededCount": 3, "failedCount": 1, "refundedCount": 1, "succeededVolume": { "USD": 120 }, "lastAt": "…" }] }`
+
+## Transaction shape
+
+```json
+{
+  "id": "uuid",
+  "orgId": "uuid",
+  "amount": 42.5,
+  "currency": "USD",
+  "status": "pending | processing | succeeded | failed | refunded | canceled | expired",
+  "paymentMethod": "card",
+  "customerEmail": "buyer@example.com",
+  "description": "Order #1042",
+  "providerReference": "ch_…",
+  "metadata": { "card": { "brand": "visa", "last4": "4242" } },
+  "createdAt": "…",
+  "updatedAt": "…"
+}
+```

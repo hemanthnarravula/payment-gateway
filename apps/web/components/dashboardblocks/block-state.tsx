@@ -1,4 +1,4 @@
-'use client'
+"use client"
 import {
   type ComponentProps,
   type ReactNode,
@@ -10,42 +10,43 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react'
+} from "react"
 
-import { cn } from '@workspace/ui/lib/utils'
+import { cn } from "@workspace/ui/lib/utils"
 import { LoaderCircleIcon } from "lucide-react"
 
-function Skeleton({ className, ...props }: ComponentProps<'div'>) {
+function Skeleton({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       aria-hidden
       className={cn(
-        'bg-muted animate-pulse rounded-md motion-reduce:animate-none',
-        className,
+        "animate-pulse rounded-md bg-muted motion-reduce:animate-none",
+        className
       )}
       {...props}
     />
   )
 }
 
-function SkeletonText({ className, ...props }: ComponentProps<'span'>) {
+function SkeletonText({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       aria-hidden
       className={cn(
-        'bg-muted inline-block h-[0.8em] max-w-full animate-pulse rounded-sm align-middle motion-reduce:animate-none',
-        className,
+        "inline-block h-[0.8em] max-w-full animate-pulse rounded-sm bg-muted align-middle motion-reduce:animate-none",
+        className
       )}
       {...props}
     />
   )
 }
 
-type BlockStatus = 'loading' | 'error'
+type BlockStatus = "loading" | "error"
 
-type BlockState = BlockStatus | 'empty'
+type BlockState = BlockStatus | "empty"
 
-type BlockData = readonly unknown[] | string | number | object | null | undefined
+type BlockData =
+  readonly unknown[] | string | number | object | null | undefined
 
 interface BlockStateProps {
   /**
@@ -57,7 +58,10 @@ interface BlockStateProps {
   status?: BlockStatus
 }
 
-const BlockStateContext = createContext<{ errorMessage?: string; state?: BlockState }>({})
+const BlockStateContext = createContext<{
+  errorMessage?: string
+  state?: BlockState
+}>({})
 
 /** `data` is empty when it's left out, `null`, `''` or `[]`. */
 function getBlockState(status: BlockStatus | undefined, data: BlockData) {
@@ -65,9 +69,9 @@ function getBlockState(status: BlockStatus | undefined, data: BlockData) {
   const empty =
     data === undefined ||
     data === null ||
-    data === '' ||
+    data === "" ||
     (Array.isArray(data) && data.length === 0)
-  return empty ? ('empty' as const) : undefined
+  return empty ? ("empty" as const) : undefined
 }
 
 interface BlockStateProviderProps {
@@ -76,11 +80,22 @@ interface BlockStateProviderProps {
   state?: BlockState
 }
 
-function BlockStateProvider({ children, errorMessage, state }: BlockStateProviderProps) {
+function BlockStateProvider({
+  children,
+  errorMessage,
+  state,
+}: BlockStateProviderProps) {
   const outer = useContext(BlockStateContext)
   const message = errorMessage ?? outer.errorMessage
-  const value = useMemo(() => ({ errorMessage: message, state }), [message, state])
-  return <BlockStateContext.Provider value={value}>{children}</BlockStateContext.Provider>
+  const value = useMemo(
+    () => ({ errorMessage: message, state }),
+    [message, state]
+  )
+  return (
+    <BlockStateContext.Provider value={value}>
+      {children}
+    </BlockStateContext.Provider>
+  )
 }
 
 function useBlockState() {
@@ -88,8 +103,8 @@ function useBlockState() {
 }
 
 const blockStateMessages = {
-  empty: 'No data',
-  error: 'Couldn’t load',
+  empty: "No data",
+  error: "Couldn’t load",
 }
 
 interface BlockStateTextProps {
@@ -99,46 +114,48 @@ interface BlockStateTextProps {
   /** Shows this state instead of the block's own. */
   state?: BlockState
   /** `short` sizes the loading placeholder to fit beside a title. @default 'sentence' */
-  variant?: 'sentence' | 'short'
+  variant?: "sentence" | "short"
 }
 
 function BlockStateText({
   className,
   emptyMessage,
   state: shown,
-  variant = 'sentence',
+  variant = "sentence",
 }: BlockStateTextProps) {
   const { errorMessage, state: blockState } = useContext(BlockStateContext)
   const state = shown ?? blockState
   if (!state) return null
 
-  if (state === 'loading') {
+  if (state === "loading") {
     return (
-      <span data-slot='block-state-text' className={cn('block', className)}>
-        <SkeletonText className={variant === 'short' ? 'w-16' : 'w-48'} />
-        <span className='sr-only'>Loading</span>
+      <span data-slot="block-state-text" className={cn("block", className)}>
+        <SkeletonText className={variant === "short" ? "w-16" : "w-48"} />
+        <span className="sr-only">Loading</span>
       </span>
     )
   }
 
   return (
     <span
-      data-slot='block-state-text'
+      data-slot="block-state-text"
       className={cn(
-        'block',
-        state === 'error' ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground',
+        "block",
+        state === "error"
+          ? "text-red-700 dark:text-red-400"
+          : "text-muted-foreground",
         className,
-        'text-xl font-light tracking-normal',
+        "text-xl font-light tracking-normal"
       )}
     >
-      {state === 'error' && errorMessage ? (
+      {state === "error" && errorMessage ? (
         <>
-          <span className='block'>{blockStateMessages.error}</span>
-          <span className='text-muted-foreground mt-1 block max-w-prose text-sm font-normal text-pretty whitespace-normal'>
+          <span className="block">{blockStateMessages.error}</span>
+          <span className="mt-1 block max-w-prose text-sm font-normal text-pretty whitespace-normal text-muted-foreground">
             {errorMessage}
           </span>
         </>
-      ) : state === 'empty' && emptyMessage ? (
+      ) : state === "empty" && emptyMessage ? (
         emptyMessage
       ) : (
         blockStateMessages[state]
@@ -156,10 +173,10 @@ interface BlockReadyProps {
 function BlockReady({ children, className }: BlockReadyProps) {
   const state = useBlockState()
   if (!state) return children
-  if (state !== 'loading') return null
+  if (state !== "loading") return null
   return (
-    <span className={cn('block', className)}>
-      <SkeletonText className='w-2/3' />
+    <span className={cn("block", className)}>
+      <SkeletonText className="w-2/3" />
     </span>
   )
 }
@@ -183,10 +200,10 @@ function BlockStateRows({
   const state = useBlockState()
   if (!state) return null
 
-  if (state !== 'loading') {
+  if (state !== "loading") {
     return (
       <BlockStateText
-        className={cn('py-2.5 text-sm', className)}
+        className={cn("py-2.5 text-sm", className)}
         emptyMessage={emptyMessage}
       />
     )
@@ -194,24 +211,24 @@ function BlockStateRows({
 
   if (skeleton) {
     return (
-      <div data-slot='block-state-rows'>
-        <span className='sr-only'>Loading</span>
+      <div data-slot="block-state-rows">
+        <span className="sr-only">Loading</span>
         <div aria-hidden>{skeleton}</div>
       </div>
     )
   }
 
   return (
-    <div data-slot='block-state-rows' className={className}>
-      <span className='sr-only'>Loading</span>
-      <ul aria-hidden className='flex flex-col'>
+    <div data-slot="block-state-rows" className={className}>
+      <span className="sr-only">Loading</span>
+      <ul aria-hidden className="flex flex-col">
         {Array.from({ length: rows }, (_, index) => (
           <li
             key={index}
-            className='flex items-center gap-4 border-b py-2.5 text-sm last:border-b-0'
+            className="flex items-center gap-4 border-b py-2.5 text-sm last:border-b-0"
           >
-            <SkeletonText className='w-1/3' />
-            <SkeletonText className='ml-auto w-16' />
+            <SkeletonText className="w-1/3" />
+            <SkeletonText className="ml-auto w-16" />
           </li>
         ))}
       </ul>
@@ -233,16 +250,16 @@ function BlockBusy({ busy, children, className, label }: BlockBusyProps) {
         aria-busy={busy}
         inert={busy}
         className={cn(
-          'transition-opacity duration-200 motion-reduce:transition-none',
-          busy && 'opacity-50',
-          className,
+          "transition-opacity duration-200 motion-reduce:transition-none",
+          busy && "opacity-50",
+          className
         )}
       >
         {children}
       </div>
       {/* Outside the aria-busy element, whose changes screen readers hold back. */}
-      <span role='status' className='sr-only'>
-        {busy ? `${label}…` : ''}
+      <span role="status" className="sr-only">
+        {busy ? `${label}…` : ""}
       </span>
     </>
   )
@@ -250,7 +267,7 @@ function BlockBusy({ busy, children, className, label }: BlockBusyProps) {
 
 function BlockBusyIndicator({
   className,
-  label = 'Updating',
+  label = "Updating",
 }: {
   className?: string
   label?: string
@@ -259,11 +276,11 @@ function BlockBusyIndicator({
     <span
       aria-hidden
       className={cn(
-        'text-muted-foreground inline-flex items-center gap-1.5 text-xs',
-        className,
+        "inline-flex items-center gap-1.5 text-xs text-muted-foreground",
+        className
       )}
     >
-      <LoaderCircleIcon className='size-3.5 animate-spin motion-reduce:animate-none' />
+      <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" />
       {label}
     </span>
   )
@@ -275,7 +292,7 @@ interface BlockMessageProps {
   description?: ReactNode
   icon?: ReactNode
   title: string
-  tone?: 'default' | 'error'
+  tone?: "default" | "error"
 }
 
 function BlockMessage({
@@ -284,32 +301,34 @@ function BlockMessage({
   description,
   icon,
   title,
-  tone = 'default',
+  tone = "default",
 }: BlockMessageProps) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-3 px-6 py-10 text-center',
-        className,
+        "flex flex-col items-center justify-center gap-3 px-6 py-10 text-center",
+        className
       )}
     >
       {icon && (
         <span
           aria-hidden
           className={cn(
-            'flex size-10 items-center justify-center rounded-full [&_svg]:size-5',
-            tone === 'error'
-              ? 'bg-destructive/10 text-destructive'
-              : 'bg-muted text-muted-foreground',
+            "flex size-10 items-center justify-center rounded-full [&_svg]:size-5",
+            tone === "error"
+              ? "bg-destructive/10 text-destructive"
+              : "bg-muted text-muted-foreground"
           )}
         >
           {icon}
         </span>
       )}
-      <div className='flex max-w-xs flex-col gap-1'>
-        <p className='text-sm font-medium'>{title}</p>
+      <div className="flex max-w-xs flex-col gap-1">
+        <p className="text-sm font-medium">{title}</p>
         {description && (
-          <p className='text-muted-foreground text-sm text-pretty'>{description}</p>
+          <p className="text-sm text-pretty text-muted-foreground">
+            {description}
+          </p>
         )}
       </div>
       {action}
@@ -317,12 +336,12 @@ function BlockMessage({
   )
 }
 
-type LoadStatus = 'idle' | 'loading' | 'refreshing' | 'success' | 'error'
+type LoadStatus = "idle" | "loading" | "refreshing" | "success" | "error"
 
 function useBlockData<T>(load: () => Promise<T>, { keepData = true } = {}) {
   const [data, setData] = useState<T | undefined>(undefined)
   const [error, setError] = useState<unknown>(undefined)
-  const [status, setStatus] = useState<LoadStatus>('idle')
+  const [status, setStatus] = useState<LoadStatus>("idle")
   const hasData = useRef(false)
   const loadRef = useRef(load)
 
@@ -337,23 +356,23 @@ function useBlockData<T>(load: () => Promise<T>, { keepData = true } = {}) {
         hasData.current = false
         setData(undefined)
       }
-      setStatus(refresh ? 'refreshing' : 'loading')
+      setStatus(refresh ? "refreshing" : "loading")
       setError(undefined)
       try {
         const next = await loadRef.current()
         hasData.current = true
         startTransition(() => {
           setData(next)
-          setStatus('success')
+          setStatus("success")
         })
       } catch (caught) {
         startTransition(() => {
           setError(caught)
-          setStatus('error')
+          setStatus("error")
         })
       }
     },
-    [keepData],
+    [keepData]
   )
 
   const started = useRef(false)

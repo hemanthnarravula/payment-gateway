@@ -1,0 +1,39 @@
+---
+title: Payment links
+description: The dashboard "Payment links" page (/links) — create hosted checkout links and track their sessions.
+---
+
+The **Payment links** page in the dashboard (:3000/links, sidebar → "Payment links") is where
+hosted checkout links are created and listed. The Transactions page is search/list only.
+
+## Create a link
+
+Form (amount, currency, customer email, description, payment method) → `POST /api/checkout/sessions`
+→ returns `{ id, transactionId, url, … }` and the page shows a **copyable URL** plus an
+"open checkout page" button:
+
+```
+http://localhost:3003/pay/<checkout-session-id>
+```
+
+The session id is the secret in the link; the transaction is created with the session
+(Stripe-style). Sessions expire after 24 h.
+
+## List links — `GET /api/checkout/sessions`
+
+Session or Bearer auth, org-scoped (active org via the sidebar switcher). Newest 50, each with
+`{ id, transactionId, url, status, amount, currency, customerEmail, description, paymentMethod, createdAt, expiresAt }`.
+
+The table on the page shows the link, customer, amount, live status (`pending` → `succeeded`/`failed`),
+and copy/open actions.
+
+## Same thing via SDK
+
+```ts
+const session = await pg.checkout.sessions.create({
+  amount: 99,
+  currency: "USD",
+  customerEmail: "customer@example.com",
+})
+// session.url → pay link
+```

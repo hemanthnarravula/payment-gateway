@@ -1,7 +1,7 @@
-'use client'
+"use client"
 
-import { useInView } from '@/hooks/use-in-view'
-import { type RefObject, useEffect, useState } from 'react'
+import { useInView } from "@/hooks/use-in-view"
+import { type RefObject, useEffect, useState } from "react"
 
 /** `revealed` turns true the frame after the element scrolls into view, so a bar can animate from zero; it starts true when `animated` is off. */
 function useReveal<T extends HTMLElement = HTMLDivElement>(animated: boolean) {

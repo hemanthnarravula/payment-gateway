@@ -1,14 +1,14 @@
-'use client'
+"use client"
 
-import { isPlainClick, Link } from '@/components/dashboardblocks/link'
-import { TabLinks } from '@/components/dashboardblocks/page-header'
-import { renderTag } from '@/components/dashboardblocks/tag'
+import { isPlainClick, Link } from "@/components/dashboardblocks/link"
+import { TabLinks } from "@/components/dashboardblocks/page-header"
+import { renderTag } from "@/components/dashboardblocks/tag"
 import {
   PlanUsageShare,
   UsageBar,
   planUsageThresholds,
-} from '@/components/dashboardblocks/usage-meter'
-import { formatNumber } from '@/lib/dashboardblocks/format'
+} from "@/components/dashboardblocks/usage-meter"
+import { formatNumber } from "@/lib/dashboardblocks/format"
 import {
   Fragment,
   type ReactNode,
@@ -17,9 +17,13 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-} from 'react'
+} from "react"
 
-import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar'
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@workspace/ui/components/avatar"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -27,13 +31,13 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@workspace/ui/components/breadcrumb'
-import { Button, buttonVariants } from '@workspace/ui/components/button'
+} from "@workspace/ui/components/breadcrumb"
+import { Button, buttonVariants } from "@workspace/ui/components/button"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '@workspace/ui/components/collapsible'
+} from "@workspace/ui/components/collapsible"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,9 +46,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@workspace/ui/components/dropdown-menu'
-import { Kbd } from '@workspace/ui/components/kbd'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@workspace/ui/components/sheet'
+} from "@workspace/ui/components/dropdown-menu"
+import { Kbd } from "@workspace/ui/components/kbd"
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@workspace/ui/components/sheet"
 import {
   Sidebar,
   SidebarContent,
@@ -63,11 +72,24 @@ import {
   SidebarProvider,
   SidebarTrigger,
   useSidebar,
-} from '@workspace/ui/components/sidebar'
-import { TooltipProvider } from '@workspace/ui/components/tooltip'
+} from "@workspace/ui/components/sidebar"
+import { TooltipProvider } from "@workspace/ui/components/tooltip"
 
-import { cn } from '@workspace/ui/lib/utils'
-import { ChevronRightIcon, ChevronsUpDownIcon, CheckIcon, PlusIcon, SunIcon, MoonIcon, MonitorIcon, SunMoonIcon, LogOutIcon, SearchIcon, BellIcon, MenuIcon } from "lucide-react"
+import { cn } from "@workspace/ui/lib/utils"
+import {
+  ChevronRightIcon,
+  ChevronsUpDownIcon,
+  CheckIcon,
+  PlusIcon,
+  SunIcon,
+  MoonIcon,
+  MonitorIcon,
+  SunMoonIcon,
+  LogOutIcon,
+  SearchIcon,
+  BellIcon,
+  MenuIcon,
+} from "lucide-react"
 
 interface NavLink {
   badge?: ReactNode
@@ -102,7 +124,7 @@ function useCloseMobileSidebar() {
 
 function isActiveHref(href: string, pathname: string) {
   if (href === pathname) return true
-  return href !== '/' && pathname.startsWith(`${href.replace(/\/$/, '')}/`)
+  return href !== "/" && pathname.startsWith(`${href.replace(/\/$/, "")}/`)
 }
 
 function getInitials(name: string) {
@@ -111,7 +133,7 @@ function getInitials(name: string) {
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
-    .join('')
+    .join("")
 }
 
 interface AppNavProps {
@@ -125,7 +147,9 @@ function AppNav({ className, pathname, sections }: AppNavProps) {
     <TooltipProvider>
       {sections.map((section, index) => (
         <SidebarGroup key={section.label ?? index} className={className}>
-          {section.label && <SidebarGroupLabel>{section.label}</SidebarGroupLabel>}
+          {section.label && (
+            <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
+          )}
           <SidebarMenu>
             {section.items.map((item) => (
               <AppNavItem key={item.title} item={item} pathname={pathname} />
@@ -183,7 +207,7 @@ function AppNavItem({ item, pathname }: { item: NavItem; pathname: string }) {
           render={
             <Link
               href={item.href}
-              aria-current={item.href === pathname ? 'page' : undefined}
+              aria-current={item.href === pathname ? "page" : undefined}
               onClick={closeMobile}
             />
           }
@@ -202,20 +226,20 @@ function AppNavItem({ item, pathname }: { item: NavItem; pathname: string }) {
     <Collapsible
       open={expanded}
       onOpenChange={setExpanded}
-      className='group/collapsible'
+      className="group/collapsible"
       render={<SidebarMenuItem />}
     >
       <CollapsibleTrigger
         render={
           <SidebarMenuButton
             tooltip={railTooltip(item.title)}
-            onClick={() => state === 'collapsed' && setOpen(true)}
+            onClick={() => state === "collapsed" && setOpen(true)}
           />
         }
       >
         {item.icon}
         <span>{item.title}</span>
-        <ChevronRightIcon className='ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90' />
+        <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <SidebarMenuSub>
@@ -224,11 +248,11 @@ function AppNavItem({ item, pathname }: { item: NavItem; pathname: string }) {
               <SidebarMenuSubButton
                 render={<Link href={child.href} onClick={closeMobile} />}
                 isActive={isActiveHref(child.href, pathname)}
-                aria-current={child.href === pathname ? 'page' : undefined}
+                aria-current={child.href === pathname ? "page" : undefined}
               >
                 <span>{child.title}</span>
                 {child.badge !== undefined && (
-                  <span className='ml-auto flex'>{renderTag(child.badge)}</span>
+                  <span className="ml-auto flex">{renderTag(child.badge)}</span>
                 )}
               </SidebarMenuSubButton>
             </SidebarMenuSubItem>
@@ -251,11 +275,16 @@ function AppBrand({ description, href, logo, name }: AppBrandProps) {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton size='lg' render={<Link href={href} onClick={closeMobile} />}>
+        <SidebarMenuButton
+          size="lg"
+          render={<Link href={href} onClick={closeMobile} />}
+        >
           <BrandMark>{logo}</BrandMark>
-          <span className='grid flex-1 text-left text-sm leading-tight'>
-            <span className='truncate font-medium'>{name}</span>
-            {description && <span className='truncate text-xs'>{description}</span>}
+          <span className="grid flex-1 text-left text-sm leading-tight">
+            <span className="truncate font-medium">{name}</span>
+            {description && (
+              <span className="truncate text-xs">{description}</span>
+            )}
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -263,12 +292,18 @@ function AppBrand({ description, href, logo, name }: AppBrandProps) {
   )
 }
 
-function BrandMark({ children, className }: { children: ReactNode; className?: string }) {
+function BrandMark({
+  children,
+  className,
+}: {
+  children: ReactNode
+  className?: string
+}) {
   return (
     <span
       className={cn(
-        'bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4',
-        className,
+        "flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground [&_svg]:size-4",
+        className
       )}
     >
       {children}
@@ -301,7 +336,8 @@ function WorkspaceSwitcher({
   workspaces,
 }: WorkspaceSwitcherProps) {
   const { isMobile } = useSidebar()
-  const current = workspaces.find((workspace) => workspace.id === value) ?? workspaces[0]
+  const current =
+    workspaces.find((workspace) => workspace.id === value) ?? workspaces[0]
   if (!current) return null
   if (href && workspaces.length === 1 && !onCreate)
     return (
@@ -318,19 +354,26 @@ function WorkspaceSwitcher({
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<SidebarMenuButton size='lg' className='aria-expanded:bg-muted' />}
+            render={
+              <SidebarMenuButton
+                size="lg"
+                className="hover:bg-transparent hover:text-inherit aria-expanded:bg-transparent data-open:hover:bg-transparent data-open:hover:text-inherit"
+              />
+            }
           >
             <BrandMark>{current.logo}</BrandMark>
-            <span className='grid flex-1 text-left text-sm leading-tight'>
-              <span className='truncate font-medium'>{current.name}</span>
-              {current.plan && <span className='truncate text-xs'>{current.plan}</span>}
+            <span className="grid flex-1 text-left text-sm leading-tight">
+              <span className="truncate font-medium">{current.name}</span>
+              {current.plan && (
+                <span className="truncate text-xs">{current.plan}</span>
+              )}
             </span>
-            <ChevronsUpDownIcon className='ml-auto' />
+            <ChevronsUpDownIcon className="ml-auto" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className='min-w-56'
-            align='start'
-            side={isMobile ? 'bottom' : 'right'}
+            className="min-w-56"
+            align="start"
+            side={isMobile ? "bottom" : "right"}
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
@@ -339,14 +382,14 @@ function WorkspaceSwitcher({
                   key={workspace.id}
                   onClick={() => onValueChange(workspace.id)}
                 >
-                  <span className='flex size-6 shrink-0 items-center justify-center rounded-md border [&_svg]:size-3.5'>
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-md border [&_svg]:size-3.5">
                     {workspace.logo}
                   </span>
                   {workspace.name}
                   {workspace.id === current.id && (
                     <>
-                      <span className='sr-only'>(current)</span>
-                      <CheckIcon className='ml-auto' />
+                      <span className="sr-only">(current)</span>
+                      <CheckIcon className="ml-auto" />
                     </>
                   )}
                 </DropdownMenuItem>
@@ -356,8 +399,7 @@ function WorkspaceSwitcher({
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={onCreate}>
-                  <PlusIcon
-                  />
+                  <PlusIcon />
                   New workspace
                 </DropdownMenuItem>
               </>
@@ -381,7 +423,7 @@ interface UserMenuLink {
   label: string
 }
 
-type AppTheme = 'dark' | 'light' | 'system'
+type AppTheme = "dark" | "light" | "system"
 
 interface ThemeChoice {
   onValueChange: (theme: AppTheme) => void
@@ -399,39 +441,33 @@ interface UserMenuProps {
 
 const themes: { icon: ReactNode; label: string; value: AppTheme }[] = [
   {
-    icon: (
-      <SunIcon className='size-3.5' />
-    ),
-    label: 'Light',
-    value: 'light',
+    icon: <SunIcon className="size-3.5" />,
+    label: "Light",
+    value: "light",
   },
   {
-    icon: (
-      <MoonIcon className='size-3.5' />
-    ),
-    label: 'Dark',
-    value: 'dark',
+    icon: <MoonIcon className="size-3.5" />,
+    label: "Dark",
+    value: "dark",
   },
   {
-    icon: (
-      <MonitorIcon className='size-3.5' />
-    ),
-    label: 'System',
-    value: 'system',
+    icon: <MonitorIcon className="size-3.5" />,
+    label: "System",
+    value: "system",
   },
 ]
 
 function themeIndex(value: AppTheme) {
   return Math.max(
     0,
-    themes.findIndex((theme) => theme.value === value),
+    themes.findIndex((theme) => theme.value === value)
   )
 }
 
 function pickedTheme(target: EventTarget | null, value: AppTheme) {
   const picked =
     target instanceof Element
-      ? target.closest<HTMLElement>('[data-app-theme]')?.dataset.appTheme
+      ? target.closest<HTMLElement>("[data-app-theme]")?.dataset.appTheme
       : undefined
   return (
     themes.find((theme) => theme.value === picked)?.value ??
@@ -439,7 +475,7 @@ function pickedTheme(target: EventTarget | null, value: AppTheme) {
   )
 }
 
-const themeMotion = { duration: 500, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' }
+const themeMotion = { duration: 500, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }
 
 function themeIconStyle(index: number, position: number) {
   return {
@@ -461,12 +497,15 @@ function ThemeSwitch({ value }: { value: AppTheme }) {
     shown.current = index
     const thumb = thumbRef.current
     if (from === index || !thumb) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     thumb.animate(
       {
-        transform: [`translateX(${from * 100}%)`, `translateX(${index * 100}%)`],
+        transform: [
+          `translateX(${from * 100}%)`,
+          `translateX(${index * 100}%)`,
+        ],
       },
-      themeMotion,
+      themeMotion
     )
     Array.from(thumb.children).forEach((icon, position) => {
       const start = themeIconStyle(from, position)
@@ -477,7 +516,7 @@ function ThemeSwitch({ value }: { value: AppTheme }) {
           rotate: [start.rotate, end.rotate],
           scale: [start.scale, end.scale],
         },
-        themeMotion,
+        themeMotion
       )
     })
   }, [index])
@@ -485,13 +524,13 @@ function ThemeSwitch({ value }: { value: AppTheme }) {
   return (
     <span
       aria-hidden
-      className='bg-muted relative ml-auto grid grid-cols-3 rounded-md p-0.5'
+      className="relative ml-auto grid grid-cols-3 rounded-md bg-muted p-0.5"
     >
       {themes.map((theme) => (
         <span
           key={theme.value}
           data-app-theme={theme.value}
-          className='text-muted-foreground flex h-6 w-7 items-center justify-center'
+          className="flex h-6 w-7 items-center justify-center text-muted-foreground"
         >
           {theme.icon}
         </span>
@@ -499,13 +538,13 @@ function ThemeSwitch({ value }: { value: AppTheme }) {
       <span
         ref={thumbRef}
         data-app-theme={value}
-        className='bg-background text-foreground dark:ring-input absolute inset-y-0.5 left-0.5 w-7 rounded-sm shadow-sm dark:ring-1'
+        className="absolute inset-y-0.5 left-0.5 w-7 rounded-sm bg-background text-foreground shadow-sm dark:ring-1 dark:ring-input"
         style={{ transform: `translateX(${index * 100}%)` }}
       >
         {themes.map((theme, position) => (
           <span
             key={theme.value}
-            className='absolute inset-0 flex items-center justify-center'
+            className="absolute inset-0 flex items-center justify-center"
             style={themeIconStyle(index, position)}
           >
             {theme.icon}
@@ -516,10 +555,16 @@ function ThemeSwitch({ value }: { value: AppTheme }) {
   )
 }
 
-function UserAvatar({ className, user }: { className?: string; user: AppUser }) {
+function UserAvatar({
+  className,
+  user,
+}: {
+  className?: string
+  user: AppUser
+}) {
   return (
     <Avatar className={className}>
-      {user.avatar && <AvatarImage src={user.avatar} alt='' />}
+      {user.avatar && <AvatarImage src={user.avatar} alt="" />}
       <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
     </Avatar>
   )
@@ -527,9 +572,9 @@ function UserAvatar({ className, user }: { className?: string; user: AppUser }) 
 
 function UserSummary({ user }: { user: AppUser }) {
   return (
-    <span className='grid flex-1 text-left text-sm leading-tight'>
-      <span className='truncate font-medium'>{user.name}</span>
-      <span className='truncate text-xs'>{user.email}</span>
+    <span className="grid flex-1 text-left text-sm leading-tight">
+      <span className="truncate font-medium">{user.name}</span>
+      <span className="truncate text-xs">{user.email}</span>
     </span>
   )
 }
@@ -544,7 +589,7 @@ function UserMenuItems({
   return (
     <>
       <DropdownMenuGroup>
-        <DropdownMenuLabel className='flex items-center gap-2 font-normal'>
+        <DropdownMenuLabel className="flex items-center gap-2 font-normal">
           <UserAvatar user={user} />
           <UserSummary user={user} />
         </DropdownMenuLabel>
@@ -575,10 +620,11 @@ function UserMenuItems({
                 theme.onValueChange(pickedTheme(event.target, theme.value))
               }
             >
-              <SunMoonIcon
-              />
+              <SunMoonIcon />
               Theme
-              <span className='sr-only'>: {themes[themeIndex(theme.value)]!.label}</span>
+              <span className="sr-only">
+                : {themes[themeIndex(theme.value)]!.label}
+              </span>
               <ThemeSwitch value={theme.value} />
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -586,8 +632,7 @@ function UserMenuItems({
         </>
       )}
       <DropdownMenuItem onClick={onSignOut}>
-        <LogOutIcon
-        />
+        <LogOutIcon />
         Sign out
       </DropdownMenuItem>
     </>
@@ -609,20 +654,20 @@ function SidebarUserMenu({
             <DropdownMenuTrigger
               render={
                 <SidebarMenuButton
-                  size='lg'
+                  size="lg"
                   tooltip={railTooltip(props.user.name)}
-                  className={cn('aria-expanded:bg-muted', className)}
+                  className={cn("aria-expanded:bg-muted", className)}
                 />
               }
             >
               <UserAvatar user={props.user} />
               <UserSummary user={props.user} />
-              <ChevronsUpDownIcon className='ml-auto' />
+              <ChevronsUpDownIcon className="ml-auto" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className='min-w-56'
-              align='end'
-              side={isMobile ? 'bottom' : 'right'}
+              className="min-w-56"
+              align="end"
+              side={isMobile ? "bottom" : "right"}
             >
               <UserMenuItems {...props} onNavigate={closeMobile} />
             </DropdownMenuContent>
@@ -639,16 +684,16 @@ function UserMenu(props: UserMenuProps) {
       <DropdownMenuTrigger
         render={
           <Button
-            variant='ghost'
-            size='icon'
-            className='rounded-full'
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
             aria-label={`${getInitials(props.user.name)}, account: ${props.user.name}`}
           />
         }
       >
         <UserAvatar user={props.user} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className='min-w-56' align='end'>
+      <DropdownMenuContent className="min-w-56" align="end">
         <UserMenuItems {...props} />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -664,8 +709,8 @@ function AppHeader({ children, className }: AppHeaderProps) {
   return (
     <header
       className={cn(
-        'bg-background sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b px-4 [html:has(&)]:scroll-pt-14',
-        className,
+        "sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 [html:has(&)]:scroll-pt-14",
+        className
       )}
     >
       {children}
@@ -679,37 +724,47 @@ interface Crumb {
   label: string
 }
 
-function AppBreadcrumbs({ className, items }: { className?: string; items: Crumb[] }) {
+function AppBreadcrumbs({
+  className,
+  items,
+}: {
+  className?: string
+  items: Crumb[]
+}) {
   return (
-    <Breadcrumb className={cn('min-w-0', className)}>
-      <BreadcrumbList className='flex-nowrap'>
+    <Breadcrumb className={cn("min-w-0", className)}>
+      <BreadcrumbList className="flex-nowrap">
         {items.map((item, index) => {
           const last = index === items.length - 1
           return (
             <Fragment key={`${item.label}-${index}`}>
               <BreadcrumbItem
                 className={cn(
-                  'min-w-0',
-                  last ? 'max-w-full shrink-0' : 'hidden md:inline-flex',
+                  "min-w-0",
+                  last ? "max-w-full shrink-0" : "hidden md:inline-flex"
                 )}
               >
                 {last ? (
-                  <BreadcrumbPage className='truncate'>{item.label}</BreadcrumbPage>
+                  <BreadcrumbPage className="truncate">
+                    {item.label}
+                  </BreadcrumbPage>
                 ) : item.href ? (
                   <BreadcrumbLink
-                    className='truncate'
+                    className="truncate"
                     title={item.label}
                     render={<Link href={item.href} />}
                   >
                     {item.label}
                   </BreadcrumbLink>
                 ) : (
-                  <span className='truncate' title={item.label}>
+                  <span className="truncate" title={item.label}>
                     {item.label}
                   </span>
                 )}
               </BreadcrumbItem>
-              {!last && <BreadcrumbSeparator className='hidden md:inline-flex' />}
+              {!last && (
+                <BreadcrumbSeparator className="hidden md:inline-flex" />
+              )}
             </Fragment>
           )
         })}
@@ -724,11 +779,11 @@ interface SearchButtonProps {
   /** @default 'Search' */
   placeholder?: string
   /** Below this width the field shrinks to its icon: `lg` for a bar that also holds tabs, `never` for a sidebar. @default 'sm' */
-  collapseBelow?: 'lg' | 'sm' | 'never'
+  collapseBelow?: "lg" | "sm" | "never"
   /** Listens for ⌘K or Ctrl+K. Turn it off on a second Search button for the same search, so the key opens it once: the button still names the key to screen readers. @default true */
   shortcut?: boolean
   /** `secondary` fills the field instead of outlining it, for a bar on a tinted canvas where an outlined field stands out. @default 'outline' */
-  variant?: 'outline' | 'secondary'
+  variant?: "outline" | "secondary"
 }
 
 /** Calls `onPress` on ⌘ or Ctrl with the letter `key`, unless the page already used the key. */
@@ -743,50 +798,52 @@ function useShortcut(key: string | undefined, onPress: () => void) {
       event.preventDefault()
       onPress()
     }
-    window.addEventListener('keydown', onKeyDown, { capture: true })
-    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
+    window.addEventListener("keydown", onKeyDown, { capture: true })
+    return () =>
+      window.removeEventListener("keydown", onKeyDown, { capture: true })
   }, [key, onPress])
 }
 
 const searchCollapsed = {
   lg: {
-    button: 'max-lg:aspect-square max-lg:px-0 lg:w-56 lg:justify-start',
-    key: 'max-lg:hidden',
-    label: 'max-lg:sr-only',
+    button: "max-lg:aspect-square max-lg:px-0 lg:w-56 lg:justify-start",
+    key: "max-lg:hidden",
+    label: "max-lg:sr-only",
   },
   sm: {
-    button: 'max-sm:aspect-square max-sm:px-0 sm:w-56 sm:justify-start',
-    key: 'max-sm:hidden',
-    label: 'max-sm:sr-only',
+    button: "max-sm:aspect-square max-sm:px-0 sm:w-56 sm:justify-start",
+    key: "max-sm:hidden",
+    label: "max-sm:sr-only",
   },
-  never: { button: 'w-full justify-start', key: 'max-sm:hidden', label: '' },
+  never: { button: "w-full justify-start", key: "max-sm:hidden", label: "" },
 }
 
 function SearchButton({
   className,
-  collapseBelow = 'sm',
+  collapseBelow = "sm",
   onOpen,
-  placeholder = 'Search',
+  placeholder = "Search",
   shortcut = true,
-  variant = 'outline',
+  variant = "outline",
 }: SearchButtonProps) {
-  useShortcut(shortcut ? 'k' : undefined, onOpen)
+  useShortcut(shortcut ? "k" : undefined, onOpen)
   const collapsed = searchCollapsed[collapseBelow]
 
   return (
     <Button
       variant={variant}
-      size='sm'
+      size="sm"
       onClick={onOpen}
-      aria-keyshortcuts='Meta+K Control+K'
+      aria-keyshortcuts="Meta+K Control+K"
       className={cn(collapsed.button, className)}
     >
-      <SearchIcon
-      />
-      <span className={cn('text-muted-foreground font-normal', collapsed.label)}>
+      <SearchIcon />
+      <span
+        className={cn("font-normal text-muted-foreground", collapsed.label)}
+      >
         {placeholder}
       </span>
-      <Kbd aria-hidden className={cn('ml-auto', collapsed.key)}>
+      <Kbd aria-hidden className={cn("ml-auto", collapsed.key)}>
         ⌘K
       </Kbd>
     </Button>
@@ -802,12 +859,12 @@ interface AppPanelProps {
   open: boolean
 }
 
-const DOCKED_QUERY = '(min-width: 80rem)'
+const DOCKED_QUERY = "(min-width: 80rem)"
 
 function subscribeToDocked(onChange: () => void) {
   const query = window.matchMedia(DOCKED_QUERY)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
 }
 
 /** Whether the screen is wide enough for the page, the sidebar and a panel side by side. */
@@ -815,15 +872,15 @@ function useDockedPanel() {
   return useSyncExternalStore(
     subscribeToDocked,
     () => window.matchMedia(DOCKED_QUERY).matches,
-    () => false,
+    () => false
   )
 }
 
 /** The panel's composer when it has one, else its first field or button. */
 function panelFocusTarget(root: HTMLElement | null) {
   return (
-    root?.querySelector<HTMLElement>('textarea') ??
-    root?.querySelector<HTMLElement>('input, button:not([disabled])') ??
+    root?.querySelector<HTMLElement>("textarea") ??
+    root?.querySelector<HTMLElement>("input, button:not([disabled])") ??
     null
   )
 }
@@ -853,12 +910,12 @@ function AppPanel({ children, label, onOpenChange, open }: AppPanelProps) {
     if (open || !present) return
     let current = true
     Promise.all(
-      (frame?.getAnimations() ?? []).map((animation) => animation.finished),
+      (frame?.getAnimations() ?? []).map((animation) => animation.finished)
     ).then(
       () => {
         if (current) setPresent(false)
       },
-      () => {},
+      () => {}
     )
     return () => {
       current = false
@@ -870,7 +927,9 @@ function AppPanel({ children, label, onOpenChange, open }: AppPanelProps) {
     focused.current = open
     if (open) {
       returnTo.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
       panelFocusTarget(panelRef.current)?.focus()
     } else if (returnTo.current?.isConnected) {
       returnTo.current.focus()
@@ -882,14 +941,14 @@ function AppPanel({ children, label, onOpenChange, open }: AppPanelProps) {
     return (
       <div
         ref={frameRef}
-        data-state={shown ? 'open' : 'closed'}
+        data-state={shown ? "open" : "closed"}
         inert={!open}
-        className='sticky top-0 h-svh w-96 shrink-0 overflow-clip transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] data-[state=closed]:w-0 motion-reduce:transition-none'
+        className="sticky top-0 h-svh w-96 shrink-0 overflow-clip transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] data-[state=closed]:w-0 motion-reduce:transition-none"
       >
         <aside
           ref={panelRef}
           aria-label={label}
-          className='bg-background flex h-full w-96 flex-col border-l'
+          className="flex h-full w-96 flex-col border-l bg-background"
         >
           {children}
         </aside>
@@ -904,12 +963,18 @@ function AppPanel({ children, label, onOpenChange, open }: AppPanelProps) {
         }}
         aria-label={label}
         showCloseButton={false}
-        className='w-full sm:max-w-md'
+        className="w-full sm:max-w-md"
         initialFocus={sheetFocus}
         onClick={(event) => {
           const link =
-            event.target instanceof Element ? event.target.closest('a[href]') : null
-          if (link && isPlainClick(event) && link.getAttribute('target') !== '_blank') {
+            event.target instanceof Element
+              ? event.target.closest("a[href]")
+              : null
+          if (
+            link &&
+            isPlainClick(event) &&
+            link.getAttribute("target") !== "_blank"
+          ) {
             onOpenChange(false)
           }
         }}
@@ -946,16 +1011,16 @@ function PanelButton({
   const key = shortcut?.toUpperCase()
   return (
     <Button
-      variant='outline'
+      variant="outline"
       aria-expanded={open}
       aria-keyshortcuts={key ? `Meta+${key} Control+${key}` : undefined}
       onClick={() => onOpenChange(!open)}
-      className={cn(icon && 'max-lg:aspect-square max-lg:px-0', className)}
+      className={cn(icon && "max-lg:aspect-square max-lg:px-0", className)}
     >
       {icon}
-      <span className={cn(icon && 'max-lg:sr-only')}>{label}</span>
+      <span className={cn(icon && "max-lg:sr-only")}>{label}</span>
       {key && (
-        <Kbd aria-hidden className='max-lg:hidden'>
+        <Kbd aria-hidden className="max-lg:hidden">
           ⌘{key}
         </Kbd>
       )}
@@ -969,19 +1034,24 @@ interface NotificationsButtonProps {
   onClick: () => void
 }
 
-function NotificationsButton({ className, count, onClick }: NotificationsButtonProps) {
+function NotificationsButton({
+  className,
+  count,
+  onClick,
+}: NotificationsButtonProps) {
   return (
     <Button
-      variant='ghost'
-      size='icon'
+      variant="ghost"
+      size="icon"
       onClick={onClick}
-      aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}
-      className={cn('relative', className)}
+      aria-label={
+        count > 0 ? `Notifications, ${count} unread` : "Notifications"
+      }
+      className={cn("relative", className)}
     >
-      <BellIcon
-      />
+      <BellIcon />
       {count > 0 && (
-        <span className='bg-primary ring-background absolute top-1.5 right-1.5 size-2 rounded-full ring-2' />
+        <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-background" />
       )}
     </Button>
   )
@@ -1001,18 +1071,25 @@ interface PlanUsageProps {
 function PlanUsage({ action, limit, note, title, unit, used }: PlanUsageProps) {
   const closeMobile = useCloseMobileSidebar()
   return (
-    <div className='flex flex-col gap-2.5 border-t px-2 pt-3 pb-1 text-sm group-data-[collapsible=icon]:hidden'>
-      <div className='flex items-baseline justify-between gap-2'>
-        <span className='truncate font-medium'>{title}</span>
-        <PlanUsageShare className='shrink-0 text-xs' limit={limit} used={used} />
+    <div className="flex flex-col gap-2.5 border-t px-2 pt-3 pb-1 text-sm group-data-[collapsible=icon]:hidden">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="truncate font-medium">{title}</span>
+        <PlanUsageShare
+          className="shrink-0 text-xs"
+          limit={limit}
+          used={used}
+        />
       </div>
-      <UsageBar {...planUsageThresholds} limit={limit} size='sm' used={used} />
+      <UsageBar {...planUsageThresholds} limit={limit} size="sm" used={used} />
       {(unit || note) && (
-        <div className='text-muted-foreground flex flex-col gap-0.5 text-xs text-pretty'>
+        <div className="flex flex-col gap-0.5 text-xs text-pretty text-muted-foreground">
           {unit && (
             <p>
-              <span className='text-foreground tabular-nums'>{formatNumber(used)}</span>{' '}
-              of <span className='tabular-nums'>{formatNumber(limit)}</span> {unit}
+              <span className="text-foreground tabular-nums">
+                {formatNumber(used)}
+              </span>{" "}
+              of <span className="tabular-nums">{formatNumber(limit)}</span>{" "}
+              {unit}
             </p>
           )}
           {note && <p>{note}</p>}
@@ -1022,7 +1099,7 @@ function PlanUsage({ action, limit, note, title, unit, used }: PlanUsageProps) {
         <Link
           href={action.href}
           onClick={closeMobile}
-          className={buttonVariants({ size: 'sm' })}
+          className={buttonVariants({ size: "sm" })}
         >
           {action.label}
         </Link>
@@ -1058,12 +1135,12 @@ function SidebarLayout({
 }: SidebarLayoutProps) {
   return (
     <SidebarProvider>
-      <Sidebar collapsible='icon'>
+      <Sidebar collapsible="icon">
         <SidebarLayoutHead brand={brand} nav={nav} pathname={pathname} />
         <SidebarContent>{content}</SidebarContent>
         {footer && <SidebarFooter>{footer}</SidebarFooter>}
       </Sidebar>
-      <SidebarInset className='min-w-0'>
+      <SidebarInset className="min-w-0">
         <SidebarLayoutBar>{bar}</SidebarLayoutBar>
         {children}
       </SidebarInset>
@@ -1075,14 +1152,14 @@ function SidebarLayoutHead({
   brand,
   nav,
   pathname,
-}: Pick<SidebarLayoutProps, 'brand' | 'nav' | 'pathname'>) {
+}: Pick<SidebarLayoutProps, "brand" | "nav" | "pathname">) {
   return (
     <SidebarHeader>
-      <div className='flex h-10 items-center gap-2 ps-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ps-0'>
-        <div className='min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden'>
+      <div className="flex h-10 items-center gap-2 ps-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ps-0">
+        <div className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">
           {brand}
         </div>
-        <SidebarTrigger className='max-md:hidden' />
+        <SidebarTrigger className="max-md:hidden" />
       </div>
       {nav && (
         <TooltipProvider>
@@ -1099,9 +1176,9 @@ function SidebarLayoutHead({
 
 function SidebarLayoutBar({ children }: { children: ReactNode }) {
   return (
-    <AppHeader className='border-b-0'>
+    <AppHeader className="border-b-0">
       {/* Mobile only: on desktop the sidebar header holds the toggle. */}
-      <SidebarTrigger className='md:hidden' />
+      <SidebarTrigger className="md:hidden" />
       {children}
     </AppHeader>
   )
@@ -1112,12 +1189,12 @@ interface TopNavProps {
   items: NavLink[]
   pathname: string
   /** `pill` fills the open link, for links that sit inside a bar. @default 'line' */
-  variant?: 'line' | 'pill'
+  variant?: "line" | "pill"
 }
 
 function TopNav({ className, items, pathname, variant }: TopNavProps) {
   return (
-    <nav aria-label='Main' className={cn('min-w-0 flex-1', className)}>
+    <nav aria-label="Main" className={cn("min-w-0 flex-1", className)}>
       <TabLinks
         items={items}
         pathname={pathname}
@@ -1142,24 +1219,23 @@ function MobileNav({ className, items, pathname, title }: MobileNavProps) {
   return (
     <>
       <Button
-        variant='secondary'
-        size='icon-sm'
-        aria-label='Open menu'
+        variant="secondary"
+        size="icon-sm"
+        aria-label="Open menu"
         aria-expanded={open}
         className={className}
         onClick={() => setOpen(true)}
       >
-        <MenuIcon
-        />
+        <MenuIcon />
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side='left'>
+        <SheetContent side="left">
           <SheetHeader>
-            <SheetTitle className='flex items-center gap-2'>{title}</SheetTitle>
+            <SheetTitle className="flex items-center gap-2">{title}</SheetTitle>
           </SheetHeader>
           <nav
-            aria-label='Main'
-            className='min-h-0 flex-1 overflow-y-auto px-2 pb-4 [scrollbar-width:thin]'
+            aria-label="Main"
+            className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 [scrollbar-width:thin]"
           >
             <MobileNavLinks
               items={items}
@@ -1177,24 +1253,24 @@ function MobileNavLinks({
   items,
   onNavigate,
   pathname,
-}: Pick<MobileNavProps, 'items' | 'pathname'> & { onNavigate: () => void }) {
+}: Pick<MobileNavProps, "items" | "pathname"> & { onNavigate: () => void }) {
   return (
-    <ul className='flex flex-col gap-0.5'>
+    <ul className="flex flex-col gap-0.5">
       {items.map((item) => {
         const active = isActiveHref(item.href, pathname)
         return (
           <li key={item.href}>
             <Link
               href={item.href}
-              aria-current={active ? 'page' : undefined}
+              aria-current={active ? "page" : undefined}
               data-active={active || undefined}
               onClick={(event) => {
                 if (isPlainClick(event)) onNavigate()
               }}
-              className='text-muted-foreground hover:bg-foreground/5 hover:text-foreground data-active:bg-foreground/10 data-active:text-foreground focus-visible:ring-ring/50 flex h-11 items-center gap-4 rounded-md px-4 text-sm font-medium outline-none focus-visible:ring-3 [&_svg]:size-4 [&_svg]:shrink-0'
+              className="flex h-11 items-center gap-4 rounded-md px-4 text-sm font-medium text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-active:bg-foreground/10 data-active:text-foreground [&_svg]:size-4 [&_svg]:shrink-0"
             >
               {item.icon}
-              <span className='min-w-0 flex-1 truncate'>{item.title}</span>
+              <span className="min-w-0 flex-1 truncate">{item.title}</span>
               {item.badge !== undefined && renderTag(item.badge)}
             </Link>
           </li>

@@ -1,0 +1,41 @@
+---
+title: Authentication
+description: Session cookies for the dashboard, pg_live_ API keys for your server. Organizations and roles scope everything.
+---
+
+## Two ways to call the API
+
+| Caller            | Credential                          | Used by                          |
+| ----------------- | ----------------------------------- | -------------------------------- |
+| Browser/dashboard | `session` httpOnly cookie           | `apps/web`, `apps/auth` (SSO)    |
+| Your server       | `Authorization: Bearer pg_live_…`   | the SDK, scripts, integrations   |
+
+- **Session auth**: after login (password / magic link / passkey / SSO) the API sets a `session`
+  cookie (7 days, httpOnly). On `localhost` cookies are shared across ports, so one login works
+  for :3000, :3001, :3002, :3003. SSO: `apps/web` redirects cookieless requests through
+  `/api/auth/sso/authorize` → the auth app (:3002) → back with a session.
+- **API keys**: created in the dashboard (org → API keys). Raw key shown once; only a SHA-256
+  hash is stored. Send it as `Authorization: Bearer pg_live_…`. Keys are **org-scoped**: a key can
+  only see and create rows in its own organization.
+
+`/api/transactions/*` and `/api/checkout/sessions` accept **either** (session or Bearer).
+`/api/organizations/*` and `/api/keys/*` require a session. `/api/checkout/:id` (GET/pay) is
+**public** — the checkout session id in the URL is the secret.
+
+## Organizations & roles
+
+- Every user belongs to one or more **organizations** via memberships with a role:
+  `owner` | `admin` | `member`. **Multi-org is supported**: the sidebar org switcher
+  (top of the dashboard, where the org name is) lists all your orgs — picking one sets an
+  `active_org` cookie, and the API then scopes session reads to it and uses it as the default
+  org for writes. `GET /api/organizations` always lists all your orgs with your role in each.
+- When **creating** a transaction or checkout session, pass `orgId` to choose the org
+  (session users: any org you're a member of, else 403). Without it, the first org is used.
+  API keys are always scoped to their own org — `orgId` is ignored for them.
+- Session users see all their orgs' rows; API-key callers see only their key's org.
+- `owner`/`admin` manage members (add by email) and API keys (`/api/organizations/*`, `/api/keys/*`).
+
+## Auth methods (apps/auth, :3002)
+
+Password (scrypt), magic link (single-use, 15 min), passkey (WebAuthn), and generic OIDC
+(e.g. Microsoft Entra via `OAUTH_ENTRA_*` env — 501 until configured).

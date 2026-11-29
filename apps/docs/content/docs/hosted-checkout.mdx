@@ -1,0 +1,84 @@
+---
+title: Hosted checkout
+description: The /pay/<checkout-id> page — what the customer sees and how a session moves through its lifecycle.
+---
+
+The hosted checkout lives in **`apps/checkout`** (:3003 in dev) at:
+
+```
+{pay_url}/pay/<checkout-session-id>
+```
+
+The **session id is the secret** — a short public id (`cs_` + 11 chars, ≤ 15 chars total, e.g.
+`cs_Xy3…`) from the `checkout_sessions` table, never the transaction id. Anyone with the link can
+view the amount and pay; no account needed.
+
+## Creating a link
+
+- **SDK / API (Stripe-style)**: `POST /api/checkout/sessions` with `{ amount, currency?, customerEmail, description?, paymentMethod?, metadata? }`
+  creates the transaction (status `pending`) **and** the session (24 h expiry) in one call and
+  returns `{ id, transactionId, url }`.
+- **From an existing transaction** (dashboard "Pay" button):
+  `POST /api/transactions/:id/checkout` → `{ id, url }`.
+
+`url` is `${CHECKOUT_URL}/pay/<session-id>` (`CHECKOUT_URL` env on the API, default `http://localhost:3003`).
+
+## Customer experience
+
+1. Page loads via public `GET /api/checkout/<id>` → amount, currency, description, customer email, status.
+2. Card fields are **Cybersource Flex Microform iframes** (the PAN never touches our servers):
+   the page calls `POST /api/checkout/<id>/flex-context`, loads the returned `clientLibrary`
+   (with SRI integrity), creates `new Flex(captureContext)`, mounts `number` + `securityCode`
+   fields, and on pay runs `microform.createToken({ expirationMonth, expirationYear })`.
+3. The transient token goes to `POST /api/checkout/<id>/pay` as `{ "transientToken": "…" }`;
+   the API authorizes via Cybersource `POST /pts/v2/payments` and stores the PSP id in
+   `providerReference`.
+4. Success → receipt with the reference. Decline → error, transaction stays `failed`, retryable.
+5. The card form has an optional **billing address** section (street / city / state / postal / country) — sent with the payment for AVS and stored as `metadata.billing` on the transaction (shown in the dashboard transaction detail).
+
+If the org has **no Cybersource connection**, `flex-context` returns 501 and the page falls back
+to a plain card form handled by the demo processor (test cards below).
+
+Payment methods on the page:
+
+- **Wallets** — Apple Pay / Google Pay buttons (shown on `card` sessions and matching wallet
+  sessions). Paying with `{ "wallet": "apple_pay" | "google_pay" }` settles in test mode and stores
+  `metadata.wallet = { type }` + flips the transaction's `paymentMethod`.
+- **Saved cards** — if the customer email has [saved payment methods](/docs/api-reference/auxiliary),
+  the page lists them (`brand •••• last4`) via `GET /api/checkout/:id/methods?email=…` and pays with
+  `{ "paymentMethodId": "…" }`.
+- **Card** — Flex Microform (see below) or the demo fallback form.
+
+**Branding** — the page header renders the org's `brand` (logo image or initial tile, org name) and
+tints the pay button with `accentColor`. Set both in the dashboard (Organizations → org →
+**Checkout branding**) or via `PATCH /api/organizations/:orgId` with `{ "logoUrl", "accentColor" }`.
+
+## Lifecycle & status codes
+
+| Situation                                   | Code |
+| ------------------------------------------- | ---- |
+| Unknown session id (`GET` or `pay`)         | 404  |
+| Session expired (> 24 h)                    | 410  |
+| Transaction already `succeeded`/`refunded`/`requires_capture` | 409  |
+| Instrument not allowed for this transaction (e.g. card on a wallet-only session) | 409  |
+| Transaction not payable by card             | 409  |
+| Bad Luhn / expired card / declined          | 402  |
+| Malformed payload                           | 400  |
+| Success                                     | 200, transaction → `succeeded`, `providerReference: ch_<hex>`, `metadata.card = { brand, last4 }`, and `metadata.psp = { provider, mode, connectionId }` when the org has a [PSP connection](/docs/api-reference/psp-connections) |
+
+Transaction statuses: `pending` → `succeeded` | `failed`; `refunded`/`canceled` are terminal for payment.
+
+## PSP routing
+
+Each organization can store its own Cybersource/Adyen credentials in the dashboard
+(Organizations → your org → **Payment providers (PSP)**). Charges are attributed to the org's
+**default** connection (see `metadata.psp` on the transaction). The actual PSP API call plugs in
+at `apps/api/src/psp/`; until then the demo processor's test-card rules apply.
+
+## Redirects (success / cancel / expired)
+
+Create the session with `successUrl` / `cancelUrl` (see
+[checkout sessions](/docs/api-reference/checkout-sessions)). After a successful payment the
+customer is auto-redirected to `successUrl?session_id=<checkout session id>` after 4 s (with a
+manual "Return to merchant" button); a **Cancel** button on the pay form goes to `cancelUrl`;
+an expired link shows a "Link expired" card with a return link when `cancelUrl` is set.

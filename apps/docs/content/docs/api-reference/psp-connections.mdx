@@ -1,0 +1,79 @@
+---
+title: PSP connections
+description: Store Cybersource / Adyen REST credentials per organization. Session-only; reads for any member, writes for owner/admin. Secrets are write-only.
+---
+
+Base: `/api/psp-connections` (session cookie required — API keys cannot manage these).
+
+**At rest, `credentials` are encrypted** with AES-256-GCM (`apps/api/src/lib/crypto.ts`). The key
+comes from the `PSP_CREDENTIALS_KEY` env var (32 bytes hex); if unset in dev a built-in dev key is
+used with a console warning — set a real key in production (e.g. from a KMS/secret manager). Rows
+written before encryption existed are read as legacy plaintext and re-encrypted on the next write.
+
+## List — `GET /api/psp-connections?orgId=<uuid>`
+
+Any member of the org. → `200 { "data": PspConnection[] }` — **credentials are never returned**, only `credentialFields` (the names of the stored fields). Cross-org → `403`.
+
+## Create — `POST /api/psp-connections`
+
+Owner/admin only. Setting `isDefault: true` unsets the org's previous default.
+
+```json
+{
+  "orgId": "uuid",
+  "provider": "cybersource",
+  "name": "Cybersource test",
+  "mode": "test",
+  "isDefault": true,
+  "credentials": {
+    "merchantId": "acme_merchant",
+    "keyId": "key-123",
+    "secretKey": "…"
+  }
+}
+```
+
+`provider: "adyen"` expects `credentials: { apiKey, merchantAccount, clientKey? }`.
+
+→ `201 { "data": PspConnection }` (masked, like list) · `400` on invalid/missing credential fields · `403` if not owner/admin
+
+## Update — `PATCH /api/psp-connections/:id`
+
+Owner/admin of the connection's org. `credentials` is **merged** (send only the fields you change); untouched secrets are preserved. → `200 { "data": PspConnection }` · `404` unknown id
+
+## Delete — `DELETE /api/psp-connections/:id`
+
+Owner/admin. → `200 { "data": { "ok": true } }`
+
+## PspConnection shape (public)
+
+```json
+{
+  "id": "uuid",
+  "orgId": "uuid",
+  "provider": "cybersource | adyen",
+  "name": "Cybersource test",
+  "mode": "test | live",
+  "isDefault": true,
+  "credentialFields": ["merchantId", "keyId", "secretKey"],
+  "createdAt": "…",
+  "updatedAt": "…"
+}
+```
+
+## How charges use it
+
+When a checkout payment is created, the page requests a **Flex Microform capture context**
+from the org's Cybersource connection (default first) via `POST /api/checkout/:id/flex-context`,
+and pays with the transient token (`POST /api/checkout/:id/pay` with `{ transientToken }`).
+The actual PSP calls live in `apps/api/src/psp/cybersource.ts` (HTTP-signature auth against
+`apitest.cybersource.com` in test mode); transactions record `metadata.psp = { provider, mode, connectionId, status }`.
+
+**Sandbox test merchant** (public, from `CyberSource/cybersource-rest-samples-node` on GitHub —
+sandbox only, never use in prod):
+
+- merchantId `testrest`
+- keyId `08c94330-f618-42a3-b09d-e1e43be5efda`
+- secretKey `yBJxy6LjM2TmcPGu+GaJrHtkke25fPpUX+UY6/L/1tE=`
+
+Cybersource sandbox test card: `4111 1111 1111 1111`, any future expiry, any CVC.

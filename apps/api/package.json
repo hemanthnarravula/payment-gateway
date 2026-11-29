@@ -10,11 +10,14 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:seed": "tsx --env-file=.env src/db/seed.ts",
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@hono/zod-validator": "^0.9.1",
+    "@workspace/auth": "workspace:*",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "drizzle-orm": "^0.45.4",
@@ -26,7 +29,7 @@
     "@types/node": "^20",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
-    "tsx": "^4.23.15",
+    "tsx": "^4",
     "typescript": "^5"
   }
 }

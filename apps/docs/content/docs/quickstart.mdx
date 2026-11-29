@@ -1,0 +1,61 @@
+---
+title: Quickstart
+description: Create your first checkout session and get a pay URL in 5 minutes.
+---
+
+## 1. Get an API key
+
+Sign in to the dashboard (:3000) → **Organizations** → your org → **API keys** → *New key*.
+You get one raw key starting with `pg_live_…` — it is shown **once** and stored hashed (SHA-256).
+
+## 2. Install the SDK
+
+```bash
+pnpm add @workspace/sdk   # in this monorepo; externally: your published package
+```
+
+The SDK has zero runtime dependencies and uses global `fetch` (Node ≥ 18).
+
+## 3. Create a checkout session
+
+```ts
+import { PgClient } from "@workspace/sdk"
+
+const pg = new PgClient({
+  apiKey: process.env.PG_API_KEY!,          // pg_live_…
+  // baseUrl: "http://localhost:3001",       // API (default in dev)
+  // checkoutUrl: "http://localhost:3003",   // hosted checkout (default in dev)
+})
+
+const session = await pg.checkout.sessions.create({
+  amount: 42.5,
+  currency: "USD",
+  customerEmail: "buyer@example.com",
+  description: "Order #1042",
+})
+
+session.id           // checkout session id (≠ transaction id) — the secret in the link
+session.transactionId // the underlying transaction, visible in the dashboard
+session.url          // http://localhost:3003/pay/<session.id> — redirect the customer here
+```
+
+Stripe-style: the session **contains** the payment — the transaction is created with the session, not beforehand.
+
+## 4. Check the result
+
+```ts
+const status = await pg.checkout.sessions.get(session.id)
+// status.status → "pending" → "succeeded" | "failed"
+// status.providerReference → "ch_…" once succeeded
+```
+
+Or from the dashboard: **Transactions** (:3000) shows the transaction and its status.
+
+## Test cards
+
+| Card                | Result                          |
+| ------------------- | ------------------------------- |
+| `4242 4242 4242 4242` | succeeds                        |
+| `4000 0000 0000 0002` | declined (`402`, status `failed`) |
+
+Any future-dated expiry + valid Luhn passes validation. See [Testing](/docs/testing).

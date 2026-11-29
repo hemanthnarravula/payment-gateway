@@ -1,0 +1,4 @@
+{
+  "title": "API reference",
+  "pages": ["index", "transactions", "checkout-sessions", "checkout-public", "psp-connections", "auxiliary", "webhooks", "auth", "audit-logs"]
+}

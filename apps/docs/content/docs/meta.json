@@ -1,0 +1,15 @@
+{
+  "title": "Acme Payment Gateway",
+  "pages": [
+    "index",
+    "quickstart",
+    "authentication",
+    "hosted-checkout",
+    "payment-links",
+    "webhooks",
+    "sdks",
+    "api-reference",
+    "testing",
+    "security"
+  ]
+}

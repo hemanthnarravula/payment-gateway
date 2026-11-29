@@ -1,0 +1,27 @@
+---
+title: API reference
+description: "REST endpoints of the Acme API (:3001). All responses are JSON envelopes: {\"data\": …} on success, {\"error\": …} with a 4xx/5xx status on failure."
+---
+
+Base URL in dev: `http://localhost:3001`. Auth: `Authorization: Bearer pg_live_…` or the `session` cookie. See [Authentication](/docs/authentication).
+
+## Resources
+
+- [Transactions](/docs/api-reference/transactions) — `POST/GET/PATCH/DELETE /api/transactions/*`
+- [Checkout sessions](/docs/api-reference/checkout-sessions) — `POST /api/checkout/sessions`, `POST /api/transactions/:id/checkout`
+- [Public checkout](/docs/api-reference/checkout-public) — `GET /api/checkout/:id`, `POST /api/checkout/:id/pay` (no auth)
+- [PSP connections](/docs/api-reference/psp-connections) — per-org Cybersource/Adyen credentials (session, write-only secrets)
+- [Auxiliary resources](/docs/api-reference/auxiliary) — disputes, saved payment methods, balance & payouts
+- [Auth](/docs/api-reference/auth) — login, signup, magic link, passkey, SSO, organizations, API keys
+
+## Conventions
+
+- Success: `200` (or `201` on create) with `{ "data": … }`.
+- Errors: `{ "error": "message" }` — `400` validation, `401` unauthenticated, `404` not found / out of org scope, `402` payment required (bad/expired/declined card), `409` conflict (already paid, not payable), `410` expired checkout session, `500` server error.
+- Org scoping: API keys only see their own org; session users see all their orgs. Cross-org access returns `404`.
+- IDs: transactions and checkout sessions have separate UUIDs; the session id is the secret in `/pay/<id>` links.
+
+## OpenAPI
+
+The full API is also served as an OpenAPI 3.1 document at
+[`GET /api/openapi.json`](http://localhost:3001/api/openapi.json) (public, no auth).

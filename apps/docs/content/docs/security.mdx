@@ -1,0 +1,64 @@
+---
+title: Security
+---
+
+## Secrets at rest
+
+- Passwords: scrypt (random 16-byte salt, 64-byte key, params via `SCRYPT_N/R/P` env, embedded in the hash when non-default so old hashes keep verifying) + `timingSafeEqual` verify.
+- API keys, session tokens, magic-link tokens: SHA-256 hashed at rest; raw value shown once.
+- PSP credentials (Cybersource/Adyen) are recoverable by design → **AES-256-GCM** with a random
+  12-byte IV per write, key from `PSP_CREDENTIALS_KEY` (32-byte hex). In `NODE_ENV=production` the
+  API refuses to start without it (dev uses a built-in key and logs a warning).
+
+## Transport & cookies
+
+- Checkout CSP allowlists the Cybersource Flex Microform hosts (`testflex./flex.cybersource.com`,
+  `apitest./api.cybersource.com`) in `script-src`/`connect-src`/`frame-src`/`img-src` — the pay page
+  loads the tokenization library from there at runtime.
+
+- Session cookie: `httpOnly`, `sameSite=Lax`, `secure` in production / over https, 7-day TTL.
+- CORS on `/api/*`: allowlist of first-party origins (`APP_URL`, `AUTH_APP_URL`, `CHECKOUT_URL`,
+  `DOCS_URL`), no wildcard, no credentials.
+- All Next apps send `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`,
+  a CSP (`default-src 'self'`, `frame-ancestors 'self'`, …) and HSTS in production.
+
+## Open-redirect & CSRF guards
+
+- SSO `redirect_uri` must match a registered client URI by **origin + path boundary**
+  (`https://app.com.evil.com` is rejected), and the `state` is bound to a one-time httpOnly
+  cookie set at `/sso/authorize` and verified at `/sso/resolve`.
+- Login runs a dummy scrypt verify for unknown emails so response timing doesn't enumerate users.
+
+## Rate limiting (per IP, sliding window, in-memory)
+
+- `POST /api/auth/login` — 10 / 10 min → `429` + `Retry-After` (audited as `auth.login.ratelimited`)
+- `POST /api/auth/magic-link` — 5 / 10 min per IP+email
+- `POST /api/auth/signup` — 5 / hour
+- `POST /api/checkout/:id/pay` — 10 attempts / 10 min per session+IP
+- `GET /api/checkout/:id` — 100 / 10 min (session-id enumeration guard)
+
+Client IP for limits = first `x-forwarded-for` hop, else the socket address — never a shared
+bucket when no proxy headers are present. Swap the in-memory limiter for Redis in multi-instance
+deploys.
+
+## Webhooks
+
+- SSRF guard: endpoint URLs must be `http(s)` and must not resolve to loopback/private/
+  link-local/metadata hosts (name + IP literal checks **and** the hostname is DNS-resolved at creation — rejected if any resolved address is internal; rebinding TOCTOU narrowed, not eliminated).
+- Payloads signed `x-pg-signature: t=…,v1=HMAC-SHA256(secret, "t.payload")`; 3 attempts with
+  backoff; endpoints auto-disable after 5 consecutive failures.
+
+## Export safety
+
+CSV exports neutralize formula injection (leading `= + - @ \t \r` are prefixed with `'`).
+
+## Magic links
+
+The token rides in the URL **fragment** (`/magic-link#token=…`), never the query — fragments are
+not sent to servers, so tokens can't leak into logs or `Referer` headers. Tokens are single-use,
+15-min TTL, SHA-256-hashed at rest.
+
+## Logging
+
+The API logs method + path + status only — query strings (magic-link tokens) are never logged.
+Magic-link URLs are printed to the console in non-production only.

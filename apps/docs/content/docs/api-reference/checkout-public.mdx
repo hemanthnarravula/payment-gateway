@@ -1,0 +1,104 @@
+---
+title: Public checkout
+description: Unauthenticated endpoints the hosted page (/pay/<id>) calls. The session id in the URL is the secret.
+---
+
+## Get session payload — `GET /api/checkout/:id`
+
+→ `200 { "data": { id, transactionId, amount, currency, status, paymentMethod, customerEmail, description, providerReference, metadata, expiresAt, createdAt, successUrl, cancelUrl, testMode, brand } }`
+
+`brand` is the org's hosted-checkout branding: `{ name, logoUrl, accentColor }` (set via
+`PATCH /api/organizations/:orgId`) — the pay page renders the logo/name header and tints the pay
+button with `accentColor`.
+
+`404` unknown id · `410` expired session
+
+## Saved methods — `GET /api/checkout/:id/methods?email=<customer email>`
+
+Returns the org's [saved payment methods](/docs/api-reference/auxiliary) for that email — display
+fields only (`id`, `brand`, `last4`, `createdAt`), **never the PSP token**. The email must match
+the session's customer, otherwise the response is an empty list (no enumeration).
+→ `200 { "data": […] }` · `404` unknown id · `410` expired
+
+## Pay — `POST /api/checkout/:id/pay`
+
+Four payload shapes (exactly one per request):
+
+**Wallet** — Apple Pay / Google Pay (test mode settles immediately; allowed on `card` sessions and
+matching wallet sessions):
+
+```json
+{ "wallet": "apple_pay" }
+```
+
+**Saved payment method** — charge a card previously saved for this customer:
+
+```json
+{ "paymentMethodId": "<uuid from GET /api/checkout/:id/methods>" }
+```
+
+**Flex Microform (production path)** — the card never touches our servers:
+
+```json
+{ "transientToken": "<JWT from microform.createToken()>" }
+```
+
+Server calls `POST /pts/v2/payments` on Cybersource with `tokenInformation.transientTokenJwt`.
+
+**Raw card (demo only)** — test processor:
+
+```json
+{
+  "card": {
+    "name": "Buyer Name",
+    "number": "4242424242424242",
+    "expMonth": 12,
+    "expYear": 2030,
+    "cvc": "123",
+    "billing": {
+      "line1": "1 Visa Way",
+      "line2": "Suite 100",
+      "city": "Foster City",
+      "state": "CA",
+      "postalCode": "94404",
+      "country": "US"
+    }
+  }
+}
+```
+
+Validation: Luhn check on `number`, expiry must be in the future, `cvc` 3–4 digits.
+`billing` is **optional** (AVS): `line1`, `city`, `postalCode`, `country` (ISO 3166-1 alpha-2,
+normalized to upper-case) required when present; `line2`, `state` optional. It is stored on the
+transaction as `metadata.billing` and sent to the PSP as `billTo` (Cybersource
+`orderInformation.billTo.address1/locality/administrativeArea/postalCode/country`). The same
+`billing` field is accepted alongside `{ "transientToken": "…" }` on the Flex path.
+
+| Result | Status | Body |
+| ------ | ------ | ---- |
+| Success | 200 | `{ "data": { id, transactionId, status: "succeeded", providerReference: "<PSP id or ch_…>", metadata } }` |
+| Declined / invalid / expired card | 402 | `{ "error": "…", "data": { status: "failed" } }` |
+| Already succeeded/refunded/authorized, or instrument not allowed for the transaction | 409 | `{ "error": "…" }` |
+| Saved method not found or belongs to another customer | 404 / 409 | `{ "error": "…" }` |
+| Unknown / expired session | 404 / 410 | `{ "error": "…" }` |
+| No Cybersource connection for the org (flex paths) | 501 | `{ "error": "…" }` |
+| Malformed payload | 400 | zod error |
+
+Test cards (demo path): `4242 4242 4242 4242` succeeds · `4000 0000 0000 0002` is declined.
+
+## Flex capture context — `POST /api/checkout/:id/flex-context`
+
+Creates a Cybersource capture context for the session's org (`POST /microform/v2/sessions` on
+`apitest.cybersource.com`, HTTP-signature auth with the org's stored credentials).
+
+→ `200 { "data": { captureContext, clientLibrary, clientLibraryIntegrity, connectionId } }`
+The page loads `clientLibrary` (with SRI integrity) and calls `new Flex(captureContext)`.
+`501` if the org has no Cybersource connection · `404`/`410` as above.
+
+## Rate limiting + redirects
+
+`POST /api/checkout/:id/pay` is rate-limited per session + client IP: **10 attempts / 10 min** →
+`429` with `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` headers.
+On success the response data includes `redirectUrl` when the session was created with
+`successUrl` (see [checkout sessions](/docs/api-reference/checkout-sessions)).
+The `410` expired response includes `cancelUrl` if set.

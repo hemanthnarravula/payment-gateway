@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from "react"
 
 interface UseInViewOptions {
   /** From 0 to 1, 1 by default. */
@@ -10,7 +10,7 @@ interface UseInViewOptions {
 }
 
 export function useInView(options: UseInViewOptions = {}) {
-  const { rootMargin = '0px', threshold = 1.0 } = options
+  const { rootMargin = "0px", threshold = 1.0 } = options
 
   const ref = useRef<HTMLElement | null>(null)
   const [isInView, setIsInView] = useState(false)
@@ -24,7 +24,7 @@ export function useInView(options: UseInViewOptions = {}) {
         const latest = entries.at(-1)
         if (latest) setIsInView(latest.isIntersecting)
       },
-      { threshold, rootMargin },
+      { threshold, rootMargin }
     )
 
     observer.observe(element)

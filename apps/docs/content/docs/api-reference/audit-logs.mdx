@@ -1,0 +1,18 @@
+---
+title: Audit logs
+---
+
+Append-only audit trail of sensitive actions: `auth.login` / `auth.login.failed` / `auth.signup` /
+`auth.logout` / `auth.password.change` / `auth.session.revoke`, `org.create` /
+`org.member.add` / `org.member.role` / `org.member.remove`, `api_key.create` / `api_key.revoke`,
+`transaction.create` / `transaction.refund` / `transaction.delete`, `checkout.session.create` /
+`checkout.session.cancel`, `payment.succeeded` / `payment.failed`, `webhook.create` / `webhook.delete`
+/ `webhook.test` / `webhook.redeliver`.
+
+## List — `GET /api/audit-logs?orgId=<uuid>&action=&limit=`
+
+Session (any member of the org) or an API key of that org → `403` otherwise.
+
+→ `200 { "data": [{ "id", "action", "actorEmail", "actorId", "resourceType", "resourceId", "metadata", "ip", "createdAt" }] }`
+
+Shown in the dashboard on the organization detail page ("Audit log" card).

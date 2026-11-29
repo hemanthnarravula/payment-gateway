@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { Link } from '@/components/dashboardblocks/link'
-import { renderTag, Tag } from '@/components/dashboardblocks/tag'
-import { formatNumber } from '@/lib/dashboardblocks/format'
+import { Link } from "@/components/dashboardblocks/link"
+import { renderTag, Tag } from "@/components/dashboardblocks/tag"
+import { formatNumber } from "@/lib/dashboardblocks/format"
 import {
   Fragment,
   isValidElement,
@@ -10,18 +10,18 @@ import {
   useEffect,
   useRef,
   useState,
-} from 'react'
+} from "react"
 
-import { Button } from '@workspace/ui/components/button'
+import { Button } from "@workspace/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@workspace/ui/components/dropdown-menu'
+} from "@workspace/ui/components/dropdown-menu"
 
-import { cn } from '@workspace/ui/lib/utils'
+import { cn } from "@workspace/ui/lib/utils"
 import { ChevronLeftIcon, ChevronDownIcon, EllipsisIcon } from "lucide-react"
 
 function PageHeader({
@@ -32,7 +32,9 @@ function PageHeader({
   className?: string
 }) {
   return (
-    <header className={cn('@container/page-header flex flex-col gap-4', className)}>
+    <header
+      className={cn("@container/page-header flex flex-col gap-4", className)}
+    >
       {children}
     </header>
   )
@@ -48,8 +50,8 @@ function PageHeaderRow({
   return (
     <div
       className={cn(
-        'flex flex-col gap-4 @2xl/page-header:flex-row @2xl/page-header:items-start @2xl/page-header:justify-between',
-        className,
+        "flex flex-col gap-4 @2xl/page-header:flex-row @2xl/page-header:items-start @2xl/page-header:justify-between",
+        className
       )}
     >
       {children}
@@ -75,14 +77,14 @@ function PageHeaderHeading({
   wrap = false,
 }: PageHeaderHeadingProps) {
   return (
-    <div className={cn('flex min-w-0 items-start gap-3', className)}>
+    <div className={cn("flex min-w-0 items-start gap-3", className)}>
       {media}
-      <div className='flex min-w-0 flex-col gap-0.5'>
-        <div className='flex min-w-0 flex-wrap items-center gap-2'>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h1
             className={cn(
-              'text-2xl font-semibold tracking-tight',
-              wrap ? 'break-words text-balance' : 'truncate',
+              "text-2xl font-semibold tracking-tight",
+              wrap ? "text-balance break-words" : "truncate"
             )}
           >
             {title}
@@ -90,7 +92,9 @@ function PageHeaderHeading({
           {badge}
         </div>
         {description && (
-          <p className='text-muted-foreground text-sm text-pretty'>{description}</p>
+          <p className="text-sm text-pretty text-muted-foreground">
+            {description}
+          </p>
         )}
       </div>
     </div>
@@ -105,7 +109,9 @@ function PageHeaderActions({
   className?: string
 }) {
   return (
-    <div className={cn('flex shrink-0 flex-wrap items-center gap-2', className)}>
+    <div
+      className={cn("flex shrink-0 flex-wrap items-center gap-2", className)}
+    >
       {children}
     </div>
   )
@@ -127,19 +133,21 @@ function PageHeaderFacts({
   return (
     <dl
       className={cn(
-        'grid gap-x-6 gap-y-4 border-t pt-4 @2xl/page-header:flex @2xl/page-header:gap-x-12',
-        items.length === 3 ? 'grid-cols-3' : 'grid-cols-2',
-        className,
+        "grid gap-x-6 gap-y-4 border-t pt-4 @2xl/page-header:flex @2xl/page-header:gap-x-12",
+        items.length === 3 ? "grid-cols-3" : "grid-cols-2",
+        className
       )}
     >
       {items.map((item) => (
-        <div key={item.label} className='flex min-w-0 flex-col gap-1'>
-          <dt className='text-muted-foreground text-sm'>{item.label}</dt>
-          <dd className='text-2xl font-light tracking-tight tabular-nums'>
+        <div key={item.label} className="flex min-w-0 flex-col gap-1">
+          <dt className="text-sm text-muted-foreground">{item.label}</dt>
+          <dd className="text-2xl font-light tracking-tight tabular-nums">
             {item.value}
           </dd>
           {item.detail && (
-            <dd className='text-muted-foreground text-xs text-pretty'>{item.detail}</dd>
+            <dd className="text-xs text-pretty text-muted-foreground">
+              {item.detail}
+            </dd>
           )}
         </div>
       ))}
@@ -160,12 +168,11 @@ function BackLink({
     <Link
       href={href}
       className={cn(
-        'text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex w-fit items-center gap-1 rounded-md text-sm outline-none focus-visible:ring-[3px] [&_svg]:size-4 [&_svg]:shrink-0',
-        className,
+        "inline-flex w-fit items-center gap-1 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0",
+        className
       )}
     >
-      <ChevronLeftIcon
-      />
+      <ChevronLeftIcon />
       {children}
     </Link>
   )
@@ -186,7 +193,7 @@ interface PageTab {
 function PageTabs({
   className,
   items,
-  label = 'Sections',
+  label = "Sections",
   pathname,
 }: {
   className?: string
@@ -195,7 +202,7 @@ function PageTabs({
   pathname: string
 }) {
   return (
-    <nav aria-label={label} className={cn('border-b', className)}>
+    <nav aria-label={label} className={cn("border-b", className)}>
       <TabLinks items={items} pathname={pathname} />
     </nav>
   )
@@ -208,34 +215,40 @@ interface TabLinksProps {
   items: PageTab[]
   pathname: string
   /** `pill` fills the open tab, for a row of tabs in a bar. @default 'line' */
-  variant?: 'line' | 'pill'
+  variant?: "line" | "pill"
 }
 
 const tabBase =
-  'text-muted-foreground hover:text-foreground data-active:text-foreground aria-expanded:text-foreground focus-visible:ring-ring/50 flex shrink-0 items-center gap-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0'
+  "text-muted-foreground hover:text-foreground data-active:text-foreground aria-expanded:text-foreground focus-visible:ring-ring/50 flex shrink-0 items-center gap-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0"
 
 const tabClasses = {
   line: cn(
     tabBase,
-    'data-active:border-foreground rounded-t-md border-b-2 border-transparent px-3 py-2.5',
+    "rounded-t-md border-b-2 border-transparent px-3 py-2.5 data-active:border-foreground"
   ),
   pill: cn(
     tabBase,
-    'hover:bg-sidebar-accent/40 aria-expanded:bg-sidebar-accent/40 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground h-8 rounded-md px-3 transition-colors',
+    "h-8 rounded-md px-3 transition-colors hover:bg-sidebar-accent/40 aria-expanded:bg-sidebar-accent/40 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground"
   ),
 }
 
 /** How many tabs More holds, in the tone of the most urgent tag among them, so a warning doesn't hide under More. */
 function hiddenCount(hidden: PageTab[]) {
   const tones = hidden.map((item) =>
-    isValidElement<{ tone?: string }>(item.badge) ? item.badge.props.tone : undefined,
-  )
-  const tone = tones.includes('bad')
-    ? 'bad'
-    : tones.includes('warning')
-      ? 'warning'
+    isValidElement<{ tone?: string }>(item.badge)
+      ? item.badge.props.tone
       : undefined
-  return tone ? <Tag tone={tone}>{formatNumber(hidden.length)}</Tag> : hidden.length
+  )
+  const tone = tones.includes("bad")
+    ? "bad"
+    : tones.includes("warning")
+      ? "warning"
+      : undefined
+  return tone ? (
+    <Tag tone={tone}>{formatNumber(hidden.length)}</Tag>
+  ) : (
+    hidden.length
+  )
 }
 
 function TabLinks({
@@ -243,20 +256,24 @@ function TabLinks({
   isActive,
   items,
   pathname,
-  variant = 'line',
+  variant = "line",
 }: TabLinksProps) {
-  const active = (href: string) => (isActive ? isActive(href) : href === pathname)
+  const active = (href: string) =>
+    isActive ? isActive(href) : href === pathname
   const activeHref = items.find((item) => active(item.href))?.href
-  const [rail, hiddenHrefs] = useHiddenRailItems<HTMLDivElement>(activeHref, items)
+  const [rail, hiddenHrefs] = useHiddenRailItems<HTMLDivElement>(
+    activeHref,
+    items
+  )
   const hidden = items.filter((item) => hiddenHrefs.includes(item.href))
 
   return (
     <div
       ref={rail}
       className={cn(
-        'relative flex min-w-0 gap-1 overflow-hidden',
-        variant === 'line' && '-mb-px',
-        className,
+        "relative flex min-w-0 gap-1 overflow-hidden",
+        variant === "line" && "-mb-px",
+        className
       )}
     >
       {items.map((item) => (
@@ -264,13 +281,13 @@ function TabLinks({
           key={item.href}
           id={item.id}
           href={item.href}
-          aria-current={item.href === pathname ? 'page' : undefined}
+          aria-current={item.href === pathname ? "page" : undefined}
           data-active={active(item.href) || undefined}
-          data-rail='item'
+          data-rail="item"
           data-rail-id={item.href}
           className={cn(
             tabClasses[variant],
-            hiddenHrefs.includes(item.href) && 'invisible absolute',
+            hiddenHrefs.includes(item.href) && "invisible absolute"
           )}
         >
           {item.icon}
@@ -281,8 +298,8 @@ function TabLinks({
       ))}
       {hidden.length > 0 && (
         <div
-          data-rail='more'
-          className='text-muted-foreground flex shrink-0 items-center'
+          data-rail="more"
+          className="flex shrink-0 items-center text-muted-foreground"
         >
           <ActionsMenu
             count={hiddenCount(hidden)}
@@ -314,11 +331,14 @@ function getHiddenRailItems(rail: HTMLElement, activeId: string | undefined) {
   const parts = (kind: string) => [
     ...rail.querySelectorAll<HTMLElement>(`:scope > [data-rail='${kind}']`),
   ]
-  const items = parts('item').map((item) => ({
-    id: item.dataset.railId ?? '',
+  const items = parts("item").map((item) => ({
+    id: item.dataset.railId ?? "",
     width: item.offsetWidth,
   }))
-  const fixed = parts('fixed').reduce((sum, item) => sum + item.offsetWidth + gap, 0)
+  const fixed = parts("fixed").reduce(
+    (sum, item) => sum + item.offsetWidth + gap,
+    0
+  )
   const ordered = [
     ...items.filter((item) => item.id === activeId),
     ...items.filter((item) => item.id !== activeId),
@@ -334,14 +354,14 @@ function getHiddenRailItems(rail: HTMLElement, activeId: string | undefined) {
     return items.filter((item) => !shown.has(item.id)).map((item) => item.id)
   }
   if (hiddenIn(rail.clientWidth).length === 0) return []
-  const more = parts('more')[0]?.offsetWidth ?? RAIL_MORE_WIDTH
+  const more = parts("more")[0]?.offsetWidth ?? RAIL_MORE_WIDTH
   return hiddenIn(rail.clientWidth - more - gap)
 }
 
 /** Measures the rail on every resize and when `items` change; see `getHiddenRailItems`. */
 function useHiddenRailItems<T extends HTMLElement>(
   activeId: string | undefined,
-  items: unknown,
+  items: unknown
 ) {
   const rail = useRef<T>(null)
   const [hidden, setHidden] = useState<string[]>([])
@@ -350,7 +370,9 @@ function useHiddenRailItems<T extends HTMLElement>(
     if (!element) return
     const observer = new ResizeObserver(() => {
       const next = getHiddenRailItems(element, activeId)
-      setHidden((current) => (current.join('\n') === next.join('\n') ? current : next))
+      setHidden((current) =>
+        current.join("\n") === next.join("\n") ? current : next
+      )
     })
     observer.observe(element)
     return () => observer.disconnect()
@@ -366,7 +388,7 @@ interface ActionsMenuItem {
   icon?: ReactNode
   label: string
   onSelect?: () => void
-  variant?: 'default' | 'destructive'
+  variant?: "default" | "destructive"
 }
 
 function ActionsMenu({
@@ -377,10 +399,10 @@ function ActionsMenu({
   icon,
   id,
   items,
-  label = 'More actions',
-  size = 'icon',
+  label = "More actions",
+  size = "icon",
   triggerClassName,
-  variant = 'outline',
+  variant = "outline",
 }: {
   /** A text trigger, such as "More", in place of the icon button. */
   children?: ReactNode
@@ -397,31 +419,37 @@ function ActionsMenu({
   /** Names the icon button. @default 'More actions' */
   label?: string
   /** The icon button's size. @default 'icon' */
-  size?: 'icon' | 'icon-sm' | 'icon-xs'
+  size?: "icon" | "icon-sm" | "icon-xs"
   /** Draws a text trigger as plain markup with these classes, such as a tab's, in place of a ghost button. */
   triggerClassName?: string
   /** The icon button's variant: the one beside it when it is the menu half of a split button, `ghost` in a row. @default 'outline' */
-  variant?: 'default' | 'ghost' | 'outline' | 'secondary'
+  variant?: "default" | "ghost" | "outline" | "secondary"
 }) {
-  const firstDestructive = items.findIndex((item) => item.variant === 'destructive')
+  const firstDestructive = items.findIndex(
+    (item) => item.variant === "destructive"
+  )
   const text = (
     <>
       {children}
       {count !== undefined && <> {renderTag(count)}</>}
-      <ChevronDownIcon className='-ms-0.5 transition-transform duration-200 ease-out in-aria-expanded:rotate-180 motion-reduce:transition-none' />
+      <ChevronDownIcon className="-ms-0.5 transition-transform duration-200 ease-out in-aria-expanded:rotate-180 motion-reduce:transition-none" />
     </>
   )
   return (
     <DropdownMenu>
       {children && triggerClassName ? (
-        <DropdownMenuTrigger id={id} disabled={disabled} className={triggerClassName}>
+        <DropdownMenuTrigger
+          id={id}
+          disabled={disabled}
+          className={triggerClassName}
+        >
           {text}
         </DropdownMenuTrigger>
       ) : children ? (
         <DropdownMenuTrigger
           id={id}
           disabled={disabled}
-          render={<Button variant='ghost' size='sm' className={className} />}
+          render={<Button variant="ghost" size="sm" className={className} />}
         >
           {text}
         </DropdownMenuTrigger>
@@ -438,16 +466,15 @@ function ActionsMenu({
             />
           }
         >
-          {icon ?? (
-            <EllipsisIcon
-            />
-          )}
+          {icon ?? <EllipsisIcon />}
         </DropdownMenuTrigger>
       )}
-      <DropdownMenuContent align='end' className='w-auto min-w-44'>
+      <DropdownMenuContent align="end" className="w-auto min-w-44">
         {items.map((item, index) => (
           <Fragment key={item.label}>
-            {index === firstDestructive && index > 0 && <DropdownMenuSeparator />}
+            {index === firstDestructive && index > 0 && (
+              <DropdownMenuSeparator />
+            )}
             {item.href ? (
               <DropdownMenuItem
                 variant={item.variant}
@@ -474,7 +501,7 @@ function ActionsMenuItemContent({ item }: { item: ActionsMenuItem }) {
       {item.icon}
       {item.label}
       {item.badge !== undefined && (
-        <span className='ms-auto flex ps-4'>{renderTag(item.badge)}</span>
+        <span className="ms-auto flex ps-4">{renderTag(item.badge)}</span>
       )}
     </>
   )

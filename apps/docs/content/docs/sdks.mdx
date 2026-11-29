@@ -1,0 +1,101 @@
+---
+title: Node SDK
+description: '@workspace/sdk — zero-dependency Node client for the Acme API (global fetch, Node ≥ 18).'
+---
+
+```bash
+pnpm add @workspace/sdk
+```
+
+```ts
+import { PgClient } from "@workspace/sdk"
+
+const pg = new PgClient({
+  apiKey: process.env.PG_API_KEY!,        // pg_live_…
+  baseUrl: "http://localhost:3001",       // optional, this is the default in dev
+  checkoutUrl: "http://localhost:3003",   // optional, this is the default in dev
+})
+```
+
+## `pg.checkout.sessions.create(input)` → `Promise<CheckoutSession>`
+
+Stripe-style: creates the transaction + session in one call.
+
+```ts
+const session = await pg.checkout.sessions.create({
+  amount: 42.5,
+  currency: "USD",               // optional, default "USD"
+  customerEmail: "buyer@example.com",
+  description: "Order #1042",   // optional
+  paymentMethod: "card",         // optional, default "card"
+  metadata: { orderId: "1042" }, // optional
+  orgId: "uuid",                 // optional — pick the org (multi-org users)
+})
+// session = { id, transactionId, url, createdAt, expiresAt }
+// session.url = `${checkoutUrl}/pay/${session.id}`
+```
+
+## `pg.checkout.sessions.get(id)` → `Promise<CheckoutSessionPublic>`
+
+Public payload for a session id: `{ id, transactionId, amount, currency, status, paymentMethod, customerEmail, description, providerReference, metadata, expiresAt, createdAt }`.
+
+## `pg.transactions.*`
+
+- `list(query?: { status?, currency?, limit?, offset?, q? })` → `Transaction[]` (paginated; `q` searches email/description)
+- `get(id)` → `Transaction`
+- `create(input, opts?: { idempotencyKey? })` → `Transaction` (idempotent retries via `Idempotency-Key` header)
+- `refund(id)` → `Transaction` (`refunded`; 409 if not succeeded)
+
+## `pg.transactions.stats()` / `pg.customers.list()`
+
+Dashboard aggregates, scoped to the API key's org: `stats()` → `{ byStatus, series }`
+(30-day daily counts + succeeded volume per currency); `customers.list()` → per-email
+`{ email, count, succeededCount, failedCount, refundedCount, succeededVolume, lastAt }`.
+
+`pg.transactions.refund(id, { amount })` does a partial refund; without `amount` it refunds the
+remaining balance in full. `pg.transactions.stats()` is called as `stats()` → add `?days=` via…
+see the API reference (the SDK method uses the 30-day default).
+
+## `pg.transactions.capture(id)` / `pg.transactions.void(id)`
+
+Manual-capture flow: `pg.checkout.sessions.create({ …, capture: "manual" })` authorizes only
+(status `requires_capture`); then `capture(id)` → `succeeded` (409 otherwise) or `void(id)` →
+`canceled`.
+
+## Approvals (two-person rule) — `pg.approvals.*`
+
+`pg.transactions.refund(id, { amount? })` now returns `202` with `{ approval, transaction }` — the
+refund is only *requested*. An owner/admin approves it: `pg.approvals.approve(id)` executes it
+(API keys get 403 on approve/reject). `pg.approvals.list(orgId, status?)` and
+`pg.approvals.reject(id)`. Same for payouts: `pg.payouts.create(...)` returns `{ payout, approval }`
+with `payout.status: "pending"` until approved.
+
+## `pg.disputes.*`, `pg.paymentMethods.*`, `pg.balance.get(orgId)`, `pg.payouts.*`
+
+See [Auxiliary resources](/docs/api-reference/auxiliary): `disputes.list/create/update`,
+`paymentMethods.list(orgId, email?)/create({ orgId, transactionId | customerEmail })/delete(id)`,
+`balance.get(orgId)` → `{ currencies: { USD: { available, pending } } }`,
+`payouts.list(orgId)` / `payouts.create({ orgId, amount, currency? })` (409 when over balance).
+
+## `pg.webhooks.*` (see [Webhooks](/docs/webhooks))
+
+- `list(orgId)` / `create({ orgId, url, events, active? })` (returns `secret` once) / `delete(id)` / `deliveries(orgId)`
+
+## Errors
+
+Non-2xx responses throw `PgApiError` with `.status` (HTTP code) and `.data` (the parsed body):
+
+```ts
+import { PgApiError } from "@workspace/sdk"
+try {
+  await pg.checkout.sessions.create({ amount: -1, customerEmail: "x" })
+} catch (e) {
+  if (e instanceof PgApiError) console.error(e.status, e.data) // 400 { error: … }
+}
+```
+
+`pg.webhooks.test(id)` sends a synthetic `webhook.test` event to one endpoint;
+`pg.webhooks.redeliver(deliveryId)` re-sends a failed delivery.
+`pg.checkout.sessions.create({ …, successUrl, cancelUrl })` sets the merchant redirect URLs
+(see [hosted checkout](/docs/hosted-checkout)).
+`pg.webhooks.create({ url, events })` — `orgId` is optional and defaults to the API key's org.

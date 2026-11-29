@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "idempotency_keys_org_key_idx" ON "idempotency_keys" USING btree ("org_id","key");

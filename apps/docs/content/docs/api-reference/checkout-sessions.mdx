@@ -1,0 +1,73 @@
+---
+title: Checkout sessions
+description: Create hosted checkout sessions — Stripe-style. Session or Bearer auth, org-scoped.
+---
+
+## List sessions — `GET /api/checkout/sessions`
+
+Session or Bearer auth, org-scoped (active org via `active_org` cookie for session users).
+→ `200 { "data": [{ id, transactionId, url, status, amount, currency, customerEmail, description, paymentMethod, createdAt, expiresAt }] }` (newest 50). Powers the dashboard **Payment links** page (`/links`).
+
+## Create session (with payment) — `POST /api/checkout/sessions`
+
+Creates the transaction **and** the checkout session in one call:
+
+```json
+{
+  "amount": 42.5,
+  "currency": "USD",
+  "customerEmail": "buyer@example.com",
+  "description": "Order #1042",
+  "paymentMethod": "card",
+  "capture": "auto",
+  "metadata": { "orderId": "1042" },
+  "orgId": "uuid-of-org"
+}
+```
+
+`orgId` (optional): org to create the transaction in — any org the session user belongs to
+(`403` otherwise); API keys use their own org.
+
+→ `201 { "data": { "id", "transactionId", "url", "amount", "currency", "status", "paymentMethod", "customerEmail", "createdAt", "expiresAt" } }`
+
+- `id` — checkout session id (≠ `transactionId`); the secret in the pay link
+- `url` — `${CHECKOUT_URL}/pay/<id>` (default `http://localhost:3003/pay/<id>`)
+- `expiresAt` — 24 h after creation
+
+`paymentMethod`: `card | apple_pay | google_pay` (wallets render wallet buttons on the pay page;
+`card` sessions also offer Apple Pay / Google Pay buttons). `capture`: `"auto"` (default) captures
+on payment; `"manual"` only authorizes (status `requires_capture`) — capture later with
+`POST /api/transactions/:id/capture` or void with `/void`.
+
+## Link an existing transaction — `POST /api/transactions/:id/checkout`
+
+→ `201 { "data": { "id", "transactionId", "url", "createdAt", "expiresAt" } }` · `404` cross-org
+
+Used by the dashboard's "Pay" button.
+
+## List filters — `GET /api/checkout/sessions`
+
+Query params: `status`, `q` (email / description / link id), `limit` (1–100, default 20),
+`offset`. Response: `{ "data": […], "count", "limit", "offset" }`. Each entry now also carries
+`successUrl` / `cancelUrl`.
+
+## Cancel — `POST /api/checkout/sessions/:id/cancel`
+
+Marks the transaction `canceled`. → `200 { "data": { id, status } }`, `404` cross-org,
+`409` if the session is not `pending`.
+
+## successUrl / cancelUrl on create
+
+`POST /api/checkout/sessions` accepts optional `successUrl` and `cancelUrl` (validated URLs,
+stored on the session). The pay response on success includes
+`redirectUrl` = `successUrl` with `?session_id=<checkout session id>` appended (the hosted
+checkout page auto-redirects there after 4 s and also shows a "Return to merchant" button).
+The public `GET /api/checkout/:id` exposes both URLs, and the `410` expired response carries
+`cancelUrl` so the expired page can link back to the merchant.
+
+## Expiry
+
+Sessions expire 24 h after creation. On first access past expiry (public GET / pay / flex-context)
+the transaction is marked `expired` and a `checkout.session.expired` [webhook](/docs/webhooks) is
+fired; a background sweeper (60 s interval) catches stale sessions too. The `410` response carries
+`cancelUrl` when set.

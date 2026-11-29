@@ -1,0 +1,46 @@
+---
+title: Testing
+description: Test cards, error codes and how to run the test suites.
+---
+
+## Test cards
+
+The gateway is a demo processor with deterministic test cards:
+
+| Card number           | Expiry (any future) | CVC | Result                                   |
+| --------------------- | ------------------- | --- | ---------------------------------------- |
+| `4242 4242 4242 4242` | e.g. 12/2030        | 123 | `200` — transaction `succeeded`, `ch_…`  |
+| `4000 0000 0000 0002` | e.g. 12/2030        | 123 | `402` — "Your card was declined", `failed` |
+| any Luhn-invalid      | —                   | —   | `402` — "Card number failed validation"  |
+| valid Luhn            | past                | —   | `402` — "Card is expired"                |
+
+Card brand is detected from the PAN (`4…` visa, `5[1-5]`/`2[2-7]` mastercard, `3[47]` amex, `6…` discover)
+and stored with the last4 in `metadata.card`.
+
+## Trying it
+
+```bash
+# 1. create a session with your pg_live_ key
+curl -X POST http://localhost:3001/api/checkout/sessions \
+  -H "Authorization: Bearer $PG_API_KEY" -H "Content-Type: application/json" \
+  -d '{"amount": 42.5, "currency": "USD", "customerEmail": "buyer@example.com"}'
+# → {"data": {"id": "<session-id>", "transactionId": "…", "url": "http://localhost:3003/pay/<session-id>", …}}
+
+# 2. open the url (public, no auth) or pay directly:
+curl -X POST http://localhost:3001/api/checkout/<session-id>/pay \
+  -H "Content-Type: application/json" \
+  -d '{"card": {"name": "Buyer", "number": "4242424242424242", "expMonth": 12, "expYear": 2030, "cvc": "123"}}'
+```
+
+## Running the tests
+
+```bash
+pnpm test          # turbo: node --import tsx --test per package
+pnpm typecheck && pnpm lint
+```
+
+- `apps/api` — in-process Hono tests (`app.request`) against the dev DB: checkout session create
+  (id ≠ tx id, url contains it, 401/404), public GET (200/404/410), pay (402/409/200 paths),
+  transactions CRUD + org scoping.
+- `packages/sdk` — mocked `fetch`: envelope unwrap, Bearer header, `session.url`, `PgApiError`.
+- `packages/auth` — scrypt verify, API-key hashing, session tokens.

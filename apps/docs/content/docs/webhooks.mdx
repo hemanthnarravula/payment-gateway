@@ -1,0 +1,79 @@
+---
+title: Webhooks
+description: Signed webhook events for payments — endpoints per org, delivery log with retries, SDK support.
+---
+
+Acme sends **signed webhook events** to your server when payments change state. Manage endpoints
+in the dashboard (Organizations → org → **Webhooks**) or via the API/SDK.
+
+## Events
+
+| Event | Fired when |
+| ----- | ---------- |
+| `payment.succeeded` | a checkout payment is captured (auto-capture or `POST …/capture`) |
+| `payment.authorized` | a manual-capture payment is authorized (status `requires_capture`) |
+| `payment.failed` | a payment is declined or fails |
+| `payment.refunded` | `POST /api/transactions/:id/refund` succeeds |
+| `charge.dispute.created` | a dispute/chargeback is recorded against a transaction |
+| `payout.paid` | a payout approval is approved and the payout settles (`po_…`) |
+| `checkout.session.expired` | reserved (session expiry sweeps) |
+| `*` | subscribe to everything |
+
+Payload shape (POSTed as JSON):
+
+```json
+{
+  "id": "evt_…",
+  "type": "payment.succeeded",
+  "created": "2026-…",
+  "data": { "object": { "id": "<tx id>", "status": "succeeded", "amount": 25, "providerReference": "…", … } }
+}
+```
+
+## Signature (verify every request)
+
+Headers: `x-pg-event`, `x-pg-delivery`, `x-pg-signature: t=<unix>,v1=<hex>` where
+`v1 = HMAC-SHA256(secret, "<t>.<raw body>")` hex. The signing secret (`whsec_…`) is shown **once**
+at endpoint creation and stored encrypted (AES-256-GCM) — it is never returned again.
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto"
+const expected = createHmac("sha256", process.env.WEBHOOK_SECRET!)
+  .update(`${t}.${rawBody}`, "utf8").digest("hex")
+// timingSafeEqual(Buffer.from(v1), Buffer.from(expected))
+```
+
+Respond with any 2xx quickly; deliveries retry up to **3 attempts** with backoff otherwise.
+Every attempt is logged — see deliveries below.
+
+## API
+
+- `GET /api/webhooks?orgId=` — list endpoints (secret never included)
+- `POST /api/webhooks` `{ url, events, active?, orgId? }` → `201` with `secret` once (owner/admin, or an API key of that org). `orgId` is optional — it defaults to the active org / the API key's org; passing another org's id is `403`
+- `DELETE /api/webhooks/:id`
+- `GET /api/webhooks/deliveries?orgId=` — recent deliveries (status, attempts, responseStatus, lastError)
+
+Session **or** Bearer auth. Session users need membership (owner/admin for writes); API keys are
+scoped to their own org.
+
+## SDK
+
+```ts
+await pg.webhooks.create({ orgId, url: "https://yourapp.com/hook", events: ["payment.succeeded", "*"] })
+await pg.webhooks.list(orgId)
+await pg.webhooks.deliveries(orgId)
+await pg.webhooks.delete(id)
+```
+
+## Test events
+
+`POST /api/webhooks/:id/test` sends a synthetic `webhook.test` event to one endpoint — handy to
+verify URL + signature before going live. Subscribe with `"webhook.test"` or `"*"`. From the
+dashboard: **Webhooks → Test** on an endpoint row, then watch the deliveries log.
+
+## Endpoint health
+
+Each endpoint tracks consecutive failed deliveries. After **5 consecutive failures** it is
+**auto-disabled** (`active: false`) — re-enable from the dashboard after fixing the URL. The
+deliveries log is paginated (`limit`/`offset` on `GET /api/webhooks/deliveries?orgId=`) and failed
+rows have a **Redeliver** button.

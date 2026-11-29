@@ -1,0 +1,94 @@
+---
+title: Auxiliary resources
+description: Disputes, saved payment methods, balance & payouts — session or Bearer auth, org-scoped via ?orgId= (403 for non-members / other orgs' API keys).
+---
+
+## Disputes — `/api/disputes`
+
+Chargebacks raised against transactions. In production a PSP webhook records them; the same
+endpoint is exposed for that (or dashboard testing).
+
+- `GET /api/disputes?orgId=<uuid>` → `200 { "data": Dispute[] }` (newest first)
+- `POST /api/disputes` body `{ orgId, transactionId, reason }` → `201 { "data": Dispute }`
+  (`404` when the transaction doesn't exist in that org). Fires the `charge.dispute.created`
+  [webhook](/docs/webhooks). Dispute gets a `dp_…` reference and copies amount/currency from the
+  transaction.
+- `PATCH /api/disputes/:id` body `{ status: "open" | "won" | "lost" }` → `200 { "data": Dispute }`
+
+```json
+{ "id": "…", "orgId": "…", "transactionId": "…", "reason": "fraudulent",
+  "status": "open", "amount": 25, "currency": "USD", "providerReference": "dp_…",
+  "createdAt": "…", "updatedAt": "…" }
+```
+
+Dashboard page: **Disputes** (`/disputes`).
+
+## Saved payment methods — `/api/payment-methods`
+
+Vaulted cards for returning customers (PSP token stored server-side, **never returned** by any
+list/get endpoint). On the hosted page they appear via the public
+`GET /api/checkout/:id/methods?email=…` and are charged with `{ "paymentMethodId": "…" }`.
+
+- `GET /api/payment-methods?orgId=<uuid>&email=<optional>` → `200 { "data": [{ id, customerEmail, brand, last4, createdAt }] }`
+- `POST /api/payment-methods` body `{ orgId, transactionId }` (derive brand/last4/token from a
+  paid transaction) **or** `{ orgId, customerEmail }` → `201 { "data": { id, customerEmail, brand, last4, createdAt } }`
+  (`404` when the transaction isn't in that org)
+- `DELETE /api/payment-methods/:id` → `200 { "data": { ok: true } }`
+
+Dashboard page: **Payment methods** (`/payment-methods`); also "Save card" on a transaction's
+detail sheet.
+
+## Balance — `GET /api/balance?orgId=<uuid>`
+
+→ `200 { "data": { orgId, currencies: { "USD": { "available": 123.45, "pending": 10 } } } }`
+
+- `available` = succeeded volume − `metadata.refundedAmount` − paid payouts, per currency
+- `pending` = `pending` + `requires_capture` volume
+
+## Approvals — `/api/approvals` (two-person rule for refunds & payouts)
+
+Refunds (`POST /api/transactions/:id/refund` → `202`) and payout requests
+(`POST /api/payouts` → `201`) only create a **pending approval**; nothing moves until an
+owner/admin decides. API keys can request but never decide (`403` on approve/reject).
+
+- `GET /api/approvals?orgId=<uuid>&status=<pending|approved|rejected>` →
+  `200 { "data": [{ id, kind: "refund"|"payout", transactionId, payoutId, amount, currency, status, requestedVia, requestedByEmail, decidedByEmail, decidedAt, createdAt }] }`
+- `POST /api/approvals/:id/approve` (session, owner/admin) → executes: refund kind runs the PSP/local
+  refund and fires `payment.refunded`; payout kind re-checks the balance (409 if now insufficient),
+  settles the payout (`paid`, `po_…` reference) and fires `payout.paid`.
+  → `200 { "data": { approval, transaction? | payout? } }` · `409` already decided · `403` not owner/admin
+- `POST /api/approvals/:id/reject` (session, owner/admin) → `200 { "data": Approval }` with
+  `status: "rejected"`; a pending payout becomes `canceled`.
+
+Dashboard page: **Approvals** (`/approvals`) — pending queue with Approve/Reject, plus the decided
+history.
+
+## Payouts — `/api/payouts`
+
+- `GET /api/payouts?orgId=<uuid>` → `200 { "data": Payout[] }`
+- `POST /api/payouts` body `{ orgId, amount, currency? }` → `201 { "data": { payout, approval } }`
+  with `payout.status: "pending"` — it settles (`paid`, `po_…` reference) when the approval is
+  approved. `409` when `amount` exceeds the available balance of that currency.
+
+```json
+{ "id": "…", "orgId": "…", "amount": 100, "currency": "USD", "status": "paid",
+  "providerReference": "po_…", "createdAt": "…", "paidAt": "…" }
+```
+
+Dashboard page: **Balance & payouts** (`/payouts`); overview shows available balance and open
+disputes as cards.
+
+## Dashboard feedback — `/api/feedback` (session only)
+
+The Help page (`/help`) form files feedback here; owners/admins read it on the dedicated **Feedback** page (`/feedback` in the dashboard).
+
+- `POST /api/feedback` body `{ orgId?, category: "bug"|"idea"|"question"|"other", message }` →
+  `201 { "data": Feedback }`. `orgId` defaults to the `active_org` cookie; must be a membership
+  (`403` otherwise). Any signed-in member can submit.
+- `GET /api/feedback?orgId=<uuid>` → `200 { "data": Feedback[] }` — owner/admin only (`403` otherwise).
+
+## API-key scopes
+
+These routes reuse the transactions scopes: `GET` needs `transactions:read`, mutations need
+`transactions:write` (or `*`). Approve/reject additionally require a session login (API keys get
+`403` — a human with owner/admin role must sign off).

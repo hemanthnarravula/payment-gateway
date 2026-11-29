@@ -9,7 +9,7 @@ export function PageHeader({
     <div className="flex flex-col gap-1">
       <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       {description && (
-        <p className="text-muted-foreground text-sm leading-relaxed">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
       )}
