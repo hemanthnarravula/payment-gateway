@@ -88,6 +88,14 @@ function publicUser(user: User): PublicUser {
   return rest
 }
 
+// In production the Next apps live on subdomains of one custom domain
+// (web.example.com, auth.example.com, …) — share cookies across them via
+// COOKIE_DOMAIN=.example.com. Locally it stays unset (host-only cookie;
+// cookies ignore ports, so one login works across :3000/:3002/:3001).
+function cookieDomain(): string | undefined {
+  return process.env.COOKIE_DOMAIN || undefined
+}
+
 function setSessionCookie(c: Context, token: string) {
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
@@ -95,6 +103,7 @@ function setSessionCookie(c: Context, token: string) {
     // secure in production / whenever the request arrived over https
     secure: process.env.NODE_ENV === "production" || c.req.url.startsWith("https://"),
     path: "/",
+    domain: cookieDomain(),
     maxAge: Math.floor(SESSION_TTL_MS / 1000),
   })
 }
@@ -331,6 +340,7 @@ export function createAuthRouter(db: AuthDb) {
           httpOnly: true,
           sameSite: "Lax",
           path: "/",
+          domain: cookieDomain(),
           maxAge: 600,
         })
         const token = getCookie(c, SESSION_COOKIE)
@@ -495,6 +505,7 @@ export function createAuthRouter(db: AuthDb) {
           httpOnly: true,
           sameSite: "Lax",
           path: "/",
+          domain: cookieDomain(),
           maxAge: 600,
         })
         return c.redirect(buildAuthorizeUrl(doc, cfg, state), 302)

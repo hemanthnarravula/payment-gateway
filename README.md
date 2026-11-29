@@ -159,6 +159,10 @@ CSV formula escaping, CSP/security headers on every Next app, mandatory
 `PSP_CREDENTIALS_KEY` in production. Report vulnerabilities privately — see
 [SECURITY.md](apps/docs/content/docs/security.mdx).
 
+## Deploy on Vercel
+
+The repo is Vercel-ready: five projects (docs / dashboard / auth / checkout as Next.js apps with per-app root directories, the Hono API as a serverless catch-all function via root `vercel.json` + `api/[...path].ts`), Postgres on Neon/Vercel Postgres, and `COOKIE_DOMAIN` support for SSO across subdomains. Step-by-step: [apps/docs/content/docs/deployment.mdx](apps/docs/content/docs/deployment.mdx) (also served at `/docs/deployment` once deployed).
+
 ## Docs
 
 Developer docs are served at http://localhost:3004/docs once `pnpm dev` runs — quickstart, API

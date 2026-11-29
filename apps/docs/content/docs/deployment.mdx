@@ -1,0 +1,86 @@
+---
+title: Deploy on Vercel
+description: Ship the whole monorepo to Vercel — docs + dashboard + auth + checkout are Next.js projects, the Hono API runs as a serverless function, Postgres on Neon/Vercel Postgres.
+---
+
+The repo is Vercel-ready: five projects, one database. All Next apps build with `pnpm build`;
+the API ships as a catch-all serverless function (`api/[...path].ts`, `hono/vercel`).
+
+## 1. Database — Neon / Vercel Postgres
+
+Create a Postgres database (Vercel dashboard → Storage → Neon, or any Neon project). Copy the
+connection string and run migrations against it once, locally:
+
+```bash
+export DATABASE_URL="postgres://…neon.tech/…?sslmode=require"
+pnpm --filter api db:migrate
+pnpm --filter api db:seed   # optional: org "acme" + SSO client "web"
+```
+
+The API uses `postgres-js`, which works great on serverless (and over Neon's HTTPS driver).
+
+## 2. Projects
+
+Create one Vercel project per app, all pointing at this repo (Import Git Repository), each with
+its own **Root Directory**:
+
+| Project   | Root directory | Notes                                                        |
+| --------- | -------------- | ------------------------------------------------------------ |
+| `api`     | `.` (repo root) | uses root `vercel.json`; `api/[...path].ts` is the function |
+| `web`     | `apps/web`     | dashboard                                                    |
+| `auth`    | `apps/auth`    | login/signup + SSO resolve                                   |
+| `checkout`| `apps/checkout`| hosted pay page                                              |
+| `docs`    | `apps/docs`    | public documentation (works standalone)                      |
+
+Vercel detects pnpm workspaces and installs from the repo root automatically.
+
+## 3. Environment variables
+
+**`api` project:**
+
+```
+DATABASE_URL=postgres://…?sslmode=require     # Neon / Vercel Postgres
+PSP_CREDENTIALS_KEY=<64 hex chars>             # REQUIRED in production (AES-256-GCM for PSP secrets)
+                                               # node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+CHECKOUT_URL=https://checkout.<your-domain>    # used to build pay-link URLs
+APP_URL=https://app.<your-domain>              # CORS allowlist + links
+AUTH_APP_URL=https://auth.<your-domain>
+DOCS_URL=https://docs.<your-domain>
+COOKIE_DOMAIN=.example.com                     # share session/sso_state across subdomains
+```
+
+Without a custom domain, use the `*.vercel.app` URLs and leave `COOKIE_DOMAIN` unset only if you
+serve everything from **one** origin — in practice set a custom domain with subdomains and
+`COOKIE_DOMAIN=.your-domain` so the SSO flow (authorize on `app`, resolve on `auth`) shares
+cookies. Locally nothing changes: cookies ignore ports, so one login works on
+:3000/:3002/:3001.
+
+**`web` project:** `API_URL=https://api.<your-domain>` (or the api project's `*.vercel.app` URL) ·
+`NEXT_PUBLIC_APP_URL=https://app.<your-domain>`
+
+**`auth` project:** `API_URL=https://api.<your-domain>` · `NEXT_PUBLIC_APP_URL=https://app.<your-domain>`
+
+**`checkout` project:** `API_URL=https://api.<your-domain>`
+
+**`docs` project:** optional `NEXT_PUBLIC_DOCS_URL=https://docs.<your-domain>` (help-page links)
+
+The Next apps rewrite same-origin `/api/*` to `API_URL`, so the browser only ever talks to its
+own origin and the session cookie lands on the app domain.
+
+## 4. Custom domain (recommended)
+
+Add `app.example.com`, `auth.example.com`, `checkout.example.com`, `docs.example.com`,
+`api.example.com` to the matching projects, set the env URLs above, and set `COOKIE_DOMAIN`
+on the api project. Redeploy all projects afterwards.
+
+## 5. Verify
+
+- `https://docs.<domain>/docs` — full documentation (public)
+- `https://api.<domain>/api/health` → `{"status":"ok",…}` and `GET /api/openapi.json`
+- Sign up on `https://auth.<domain>` (or via the dashboard SSO flow), `db:seed` made you owner
+  of "Acme"; create a payment link on the dashboard, pay with test card
+  `4242 4242 4242 4242`, watch the transaction + webhook delivery
+
+## Local parity
+
+Everything above mirrors `pnpm dev` locally (see the [README](https://github.com/hemanthnarravula/payment-gateway)).

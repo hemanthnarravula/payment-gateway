@@ -50,6 +50,10 @@ app.use(
 app.get("/health", (c) =>
   c.json({ status: "ok", time: new Date().toISOString() }),
 )
+// alias when served as a Vercel serverless function (root vercel.json rewrites /health here)
+app.get("/api/health", (c) =>
+  c.json({ status: "ok", time: new Date().toISOString() }),
+)
 
 // Public OpenAPI 3.1 spec
 app.get("/api/openapi.json", (c) => c.json(openApiSpec))
