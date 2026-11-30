@@ -28,6 +28,7 @@ export default async function RootLayout({
 }>) {
   const cookieStore = await cookies()
   const activeOrgId = cookieStore.get("active_org")?.value ?? null
+  const hasSession = Boolean(cookieStore.get("session")?.value)
   let orgs: OrgWithRole[] = []
   let testMode = false
   let me: Me | null = null
@@ -54,14 +55,18 @@ export default async function RootLayout({
     >
       <body className="bg-background text-foreground">
         <ThemeProvider>
-          <AppLayout
-            orgs={orgs}
-            activeOrgId={activeOrgId}
-            testMode={testMode}
-            me={me}
-          >
-            {children}
-          </AppLayout>
+          {hasSession ? (
+            <AppLayout
+              orgs={orgs}
+              activeOrgId={activeOrgId}
+              testMode={testMode}
+              me={me}
+            >
+              {children}
+            </AppLayout>
+          ) : (
+            children
+          )}
           <Toaster richColors position="bottom-right" />
         </ThemeProvider>
       </body>

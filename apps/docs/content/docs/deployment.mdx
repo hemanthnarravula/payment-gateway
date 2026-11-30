@@ -49,11 +49,13 @@ DOCS_URL=https://docs.<your-domain>
 COOKIE_DOMAIN=.example.com                     # share session/sso_state across subdomains
 ```
 
-Without a custom domain, use the `*.vercel.app` URLs and leave `COOKIE_DOMAIN` unset only if you
-serve everything from **one** origin — in practice set a custom domain with subdomains and
-`COOKIE_DOMAIN=.your-domain` so the SSO flow (authorize on `app`, resolve on `auth`) shares
-cookies. Locally nothing changes: cookies ignore ports, so one login works on
-:3000/:3002/:3001.
+Without a custom domain, the `*.vercel.app` URLs cannot share cookies across subdomains
+(`vercel.app` is a public suffix), so the SSO round-trip between `app` and `auth` cannot
+complete. In that case the dashboard detects the `vercel.app` host and uses its own
+`/login` page (session cookie issued on the dashboard domain). On a custom domain with
+subdomains, set `COOKIE_DOMAIN=.your-domain` and the SSO flow (authorize on `app`, resolve
+on `auth`) is used instead. Locally nothing changes: cookies ignore ports, so one login
+works on :3000/:3002/:3001.
 
 **`web` project:** `API_URL=https://api.<your-domain>` (or the api project's `*.vercel.app` URL) ·
 `NEXT_PUBLIC_APP_URL=https://app.<your-domain>`
