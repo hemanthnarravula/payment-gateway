@@ -12,7 +12,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "db:seed": "tsx --env-file=.env src/db/seed.ts",
-    "test": "node scripts/run-tests.mjs"
+    "test": "node scripts/run-tests.mjs",
+    "vercel:bundle": "esbuild src/vercel-entry.ts --bundle --platform=node --target=node20 --format=esm --outfile=../../api/handler.js"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@types/node": "^20",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "tsx": "^4",
     "typescript": "^5"

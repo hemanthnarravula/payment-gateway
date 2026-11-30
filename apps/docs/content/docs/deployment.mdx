@@ -4,7 +4,7 @@ description: Ship the whole monorepo to Vercel — docs + dashboard + auth + che
 ---
 
 The repo is Vercel-ready: five projects, one database. All Next apps build with `pnpm build`;
-the API ships as a catch-all serverless function (`api/[...path].ts`, `hono/vercel`).
+the API ships as a single bundled serverless function: root `api/handler.js` (an esbuild bundle of `apps/api/src/vercel-entry.ts`, committed — rebuild with `pnpm --filter api vercel:bundle`) with root `vercel.json` rewriting `/api/:path*` to it.
 
 ## 1. Database — Neon / Vercel Postgres
 
@@ -26,13 +26,13 @@ its own **Root Directory**:
 
 | Project   | Root directory | Notes                                                        |
 | --------- | -------------- | ------------------------------------------------------------ |
-| `api`     | `.` (repo root) | uses root `vercel.json`; `api/[...path].ts` is the function |
+| `api`     | `.` (repo root) | root `vercel.json` rewrites `/api/:path*` → `api/handler.js` (bundled Hono app) |
 | `web`     | `apps/web`     | dashboard                                                    |
 | `auth`    | `apps/auth`    | login/signup + SSO resolve                                   |
 | `checkout`| `apps/checkout`| hosted pay page                                              |
 | `docs`    | `apps/docs`    | public documentation (works standalone)                      |
 
-Vercel detects pnpm workspaces and installs from the repo root automatically.
+Vercel detects pnpm workspaces and installs from the repo root automatically. Build-time env vars must be listed in `turbo.json#globalEnv` (already done for `API_URL`, `NEXT_PUBLIC_*`, `DATABASE_URL`, …) or turbo won't pass them to `next build`. Also disable **Vercel Authentication** (project setting `ssoProtection`) on every project so the `*.vercel.app` URLs are public.
 
 ## 3. Environment variables
 

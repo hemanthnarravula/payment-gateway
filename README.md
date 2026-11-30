@@ -161,7 +161,7 @@ CSV formula escaping, CSP/security headers on every Next app, mandatory
 
 ## Deploy on Vercel
 
-The repo is Vercel-ready: five projects (docs / dashboard / auth / checkout as Next.js apps with per-app root directories, the Hono API as a serverless catch-all function via root `vercel.json` + `api/[...path].ts`), Postgres on Neon/Vercel Postgres, and `COOKIE_DOMAIN` support for SSO across subdomains. Step-by-step: [apps/docs/content/docs/deployment.mdx](apps/docs/content/docs/deployment.mdx) (also served at `/docs/deployment` once deployed).
+The repo is Vercel-ready: five projects (docs / dashboard / auth / checkout as Next.js apps with per-app root directories, the Hono API as a serverless function via root `vercel.json` + bundled `api/handler.js`), Postgres on Neon/Vercel Postgres, and `COOKIE_DOMAIN` support for SSO across subdomains. Step-by-step: [apps/docs/content/docs/deployment.mdx](apps/docs/content/docs/deployment.mdx) (also served at `/docs/deployment` once deployed).
 
 ## Docs
 

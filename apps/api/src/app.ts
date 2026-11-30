@@ -27,7 +27,7 @@ const app = new Hono()
 app.use("*", async (c, next) => {
   const start = Date.now()
   await next()
-  console.log(`${c.req.method} ${new URL(c.req.url).pathname} ${c.res.status} ${Date.now() - start}ms`)
+  console.log(`${c.req.method} ${c.req.path} ${c.res.status} ${Date.now() - start}ms`)
 })
 
 // CORS: allowlist of first-party origins only (no wildcard, no credentials)

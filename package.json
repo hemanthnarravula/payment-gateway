@@ -24,5 +24,6 @@
   },
   "description": "Open-source Stripe-style payment gateway: dashboard, custom auth, Hono + Drizzle API, hosted checkout, Node SDK, docs.",
   "license": "MIT",
-  "author": "Acme Payment Gateway contributors"
+  "author": "Acme Payment Gateway contributors",
+  "type": "module"
 }
