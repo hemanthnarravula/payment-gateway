@@ -177,8 +177,16 @@ async function deliverWithRetry(
   while (attempts < MAX_ATTEMPTS) {
     attempts++
     try {
+      // Re-validate at delivery time (creation-time check is TOCTOU / rebinding-prone):
+      // static SSRF guard + DNS resolution must not yield any internal address.
+      if (!isSafeWebhookUrl(url) || !(await resolvesToPublicIp(url))) {
+        lastError = "blocked: URL resolves to a non-public address"
+        break
+      }
       const res = await fetchImpl(url, {
         method: "POST",
+        // never follow redirects — a public URL 302ing to an internal IP must not be fetched
+        redirect: "manual",
         headers: {
           "content-type": "application/json",
           "x-pg-event": event.type,
@@ -188,6 +196,12 @@ async function deliverWithRetry(
         body: payload,
       })
       status = res.status
+      if (res.status >= 300 && res.status < 400) {
+        lastError = `HTTP ${res.status} (redirects not followed)`
+        await recordDelivery(endpointId, event, "failed", attempts, status, lastError)
+        await updateEndpointHealth(endpointId, false)
+        return
+      }
       if (res.ok) {
         await recordDelivery(endpointId, event, "success", attempts, status, null)
         await updateEndpointHealth(endpointId, true)

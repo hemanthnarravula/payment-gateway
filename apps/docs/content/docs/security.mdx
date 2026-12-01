@@ -16,7 +16,7 @@ title: Security
   `apitest./api.cybersource.com`) in `script-src`/`connect-src`/`frame-src`/`img-src` — the pay page
   loads the tokenization library from there at runtime.
 
-- Session cookie: `httpOnly`, `sameSite=Lax`, `secure` in production / over https, 7-day TTL.
+- Session cookie: `httpOnly`, `sameSite=Lax`, `secure` in production / over https, 7-day TTL. Changing the password revokes all other sessions.
 - CORS on `/api/*`: allowlist of first-party origins (`APP_URL`, `AUTH_APP_URL`, `CHECKOUT_URL`,
   `DOCS_URL`), no wildcard, no credentials.
 - All Next apps send `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`,
@@ -37,14 +37,18 @@ title: Security
 - `POST /api/checkout/:id/pay` — 10 attempts / 10 min per session+IP
 - `GET /api/checkout/:id` — 100 / 10 min (session-id enumeration guard)
 
-Client IP for limits = first `x-forwarded-for` hop, else the socket address — never a shared
+Client IP for limits = **last** `x-forwarded-for` hop (the one appended by the trusted proxy;
+earlier hops are client-controlled and ignored), else the socket address — never a shared
 bucket when no proxy headers are present. Swap the in-memory limiter for Redis in multi-instance
 deploys.
 
 ## Webhooks
 
 - SSRF guard: endpoint URLs must be `http(s)` and must not resolve to loopback/private/
-  link-local/metadata hosts (name + IP literal checks **and** the hostname is DNS-resolved at creation — rejected if any resolved address is internal; rebinding TOCTOU narrowed, not eliminated).
+  link-local/metadata hosts (name + IP literal checks, and the hostname is DNS-resolved at
+  creation **and re-resolved on every delivery attempt** — rejected if any resolved address
+  is internal). Deliveries use `redirect: "manual"`, so a public URL that 302s to an internal
+  IP is never fetched (redirect-based SSRF is blocked).
 - Payloads signed `x-pg-signature: t=…,v1=HMAC-SHA256(secret, "t.payload")`; 3 attempts with
   backoff; endpoints auto-disable after 5 consecutive failures.
 

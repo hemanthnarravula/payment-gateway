@@ -7,7 +7,7 @@ import {
   type AuthenticationResponseJSON,
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server"
-import { and, eq, gt } from "drizzle-orm"
+import { and, eq, gt, ne } from "drizzle-orm"
 import { Hono, type Context } from "hono"
 import { deleteCookie, getCookie, setCookie } from "hono/cookie"
 import { randomBytes } from "node:crypto"
@@ -277,6 +277,10 @@ export function createAuthRouter(db: AuthDb) {
           .update(users)
           .set({ passwordHash: hashPassword(newPassword) })
           .where(eq(users.id, user.id))
+        // revoke every other session so a stolen session can't survive a password change
+        await db
+          .delete(sessions)
+          .where(and(eq(sessions.userId, user.id), ne(sessions.tokenHash, hashToken(token!))))
         await logAudit(db, { actorId: user.id, actorEmail: user.email, action: "auth.password.change", ip: c.req.header("x-forwarded-for") ?? null, userAgent: c.req.header("user-agent") ?? null })
         return c.json({ data: { ok: true } })
       })

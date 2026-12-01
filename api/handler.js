@@ -52429,7 +52429,7 @@ function safeEqual(a, b) {
 }
 function clientIp(c2) {
   const xff = c2.req.header("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
+  if (xff) return xff.split(",").map((s) => s.trim()).filter(Boolean).pop();
   const env = c2.env;
   return env?.incoming?.socket?.remoteAddress ?? "unknown";
 }
@@ -52602,6 +52602,7 @@ function createAuthRouter(db2) {
       return c2.json({ error: "Current password is incorrect" }, 401);
     }
     await db2.update(users).set({ passwordHash: hashPassword(newPassword) }).where(eq(users.id, user.id));
+    await db2.delete(sessions).where(and(eq(sessions.userId, user.id), ne(sessions.tokenHash, hashToken(token))));
     await logAudit(db2, { actorId: user.id, actorEmail: user.email, action: "auth.password.change", ip: c2.req.header("x-forwarded-for") ?? null, userAgent: c2.req.header("user-agent") ?? null });
     return c2.json({ data: { ok: true } });
   }).delete("/sessions/:id", async (c2) => {
@@ -59214,7 +59215,7 @@ setInterval(() => {
 }, 6e4).unref();
 function clientIp2(c2) {
   const xff = c2.req.header("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
+  if (xff) return xff.split(",").map((s) => s.trim()).filter(Boolean).pop();
   const env = c2.env;
   return env?.incoming?.socket?.remoteAddress ?? "unknown";
 }
@@ -59448,8 +59449,14 @@ async function deliverWithRetry(endpointId, url2, secret, event, payload) {
   while (attempts < MAX_ATTEMPTS) {
     attempts++;
     try {
+      if (!isSafeWebhookUrl(url2) || !await resolvesToPublicIp(url2)) {
+        lastError = "blocked: URL resolves to a non-public address";
+        break;
+      }
       const res = await fetchImpl(url2, {
         method: "POST",
+        // never follow redirects — a public URL 302ing to an internal IP must not be fetched
+        redirect: "manual",
         headers: {
           "content-type": "application/json",
           "x-pg-event": event.type,
@@ -59459,6 +59466,12 @@ async function deliverWithRetry(endpointId, url2, secret, event, payload) {
         body: payload
       });
       status = res.status;
+      if (res.status >= 300 && res.status < 400) {
+        lastError = `HTTP ${res.status} (redirects not followed)`;
+        await recordDelivery(endpointId, event, "failed", attempts, status, lastError);
+        await updateEndpointHealth(endpointId, false);
+        return;
+      }
       if (res.ok) {
         await recordDelivery(endpointId, event, "success", attempts, status, null);
         await updateEndpointHealth(endpointId, true);

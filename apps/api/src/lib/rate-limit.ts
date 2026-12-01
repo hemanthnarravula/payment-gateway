@@ -55,10 +55,10 @@ setInterval(() => {
   }
 }, 60_000).unref()
 
-/** Best-effort client IP: first x-forwarded-for hop (behind a proxy) else the socket address. */
+/** Best-effort client IP: last x-forwarded-for hop (behind a proxy) else the socket address. */
 export function clientIp(c: { req: { header: (name: string) => string | undefined; url: string }; env?: unknown }): string {
   const xff = c.req.header("x-forwarded-for")
-  if (xff) return xff.split(",")[0]!.trim()
+  if (xff) return xff.split(",").map((s) => s.trim()).filter(Boolean).pop()! // last hop = added by our trusted proxy; earlier hops are client-controlled
   const env = c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined
   return env?.incoming?.socket?.remoteAddress ?? "unknown"
 }
